@@ -21,7 +21,7 @@ Le diagramme de classes ci-dessous illustre la structure du modèle de l’appli
 L'architecture retenue pour ce projet est (MVC) model-view-controller.
 
 Le projet est organisé de la manière suivante :
-- **model** : contient les classes métier comme Patient, Doctor, Medicine, Prescription et PrescriptionItem ;
+- **model** : contient les classes métier comme Patient, Doctor, Medicine, Prescription, PrescriptionItem, Dispensation et DispensationItem ;
 - **view** : contient les fichiers FXML de l’interface graphique ;
 - **controller** : contient les contrôleurs JavaFX ;
 - **repository** : gère l’accès aux données avec SQLite ;
@@ -41,10 +41,10 @@ Les tests fonctionnels élémentaires pour le projet sont les suivants :
 | Qui   | Description                                 |
 |-------|---------------------------------------------|
 | Tous  | Analyse du projet et définition des besoins |
-| Tous  | Réalisation du diagramme de classes         |
+| Adem  | Réalisation du diagramme de classes         |
 | Tous  | Choix de l’architecture MVC                 |
 | Elias | Initialisation du dépôt Git                 |
-| Adem  | Mise en place du projet JavaFX / Maven      |
+| Elias | Mise en place du projet JavaFX / Maven      |
 | Tous  | Création des premières vues FXML            |
 
 ### Semaine 2 - 6H
