@@ -1,0 +1,184 @@
+@startuml MediQR_Model_Package
+
+top to bottom direction
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+skinparam class {
+    BackgroundColor White
+    ArrowColor Black
+    BorderColor Black
+}
+
+package "model" {
+
+    ' ============ ENUMS ============
+
+    enum PrescriptionStatus {
+        ACTIVE
+        IN_PROGRESS
+        PARTIALLY_DISPENSED
+        DISPENSED
+        EXPIRED
+        CANCELLED
+    }
+
+    enum DispensationType {
+        COMPLETE
+        PARTIAL
+    }
+
+    enum InactivationReason {
+        DECEASED
+        REMOVED
+        RETIRED
+        SUSPENDED
+    }
+
+    ' ============ CLASSES ============
+
+    class Patient {
+        - socialSecurityNumber : String {PK}
+        - lastName : String
+        - firstName : String
+        - birthDate : LocalDate
+        - phone : String
+        - email : String
+        - address : String
+        + getAge() : int
+        + getFullName() : String
+        + getPrescriptionHistory() : List<Prescription>
+    }
+
+    class Doctor {
+        - rpps : String {PK}
+        - lastName : String
+        - firstName : String
+        - specialty : String
+        - phone : String
+        - email : String {unique}
+        - passwordHash : String
+        - active : boolean
+        - inactivationReason : InactivationReason
+        + deactivate(reason : InactivationReason) : void
+        + reactivate() : void
+        + isActive() : boolean
+        + getAlertMessage() : String
+        + getPrescriptionCount() : int
+        + getPrescriptionCount(start : LocalDate, end : LocalDate) : int
+    }
+
+    class Pharmacist {
+        - rpps : String {PK}
+        - lastName : String
+        - firstName : String
+        - phone : String
+        - email : String {unique}
+        - passwordHash : String
+    }
+
+    class Medicine {
+        - id : Long {PK}
+        - name : String
+        - form : String
+        - dosage : String
+        - active : boolean
+        + removeFromCatalog() : void
+        + restoreToCatalog() : void
+        + isActive() : boolean
+        + isAvailableForPrescription() : boolean
+        + getFullName() : String
+    }
+
+    class Prescription {
+        - id : Long {PK}
+        - number : String {unique}
+        - patientSSN : String {FK}
+        - doctorRpps : String {FK}
+        - issueDate : LocalDateTime
+        - expirationDate : LocalDateTime
+        - status : PrescriptionStatus
+        - globalComment : String
+        - qrCodeData : String
+        + isValid() : boolean
+        + canBeDispensed() : boolean
+        + changeStatus(status : PrescriptionStatus) : void
+        + getDaysUntilExpiration() : int
+        + isPartiallyDispensable() : boolean
+        + getDispensedPercentage() : double
+        + renew(doctor : Doctor, duration : int) : Prescription
+        + cancel(reason : String) : void
+    }
+
+    class PrescriptionItem {
+        - id : Long {PK}
+        - prescriptionId : Long {FK}
+        - medicineId : Long {FK}
+        - dosageInstructions : String
+        - frequency : String
+        - duration : String
+        - prescribedQuantity : int
+        - dispensedQuantity : int
+        - specificComment : String
+        + getRemainingQuantity() : int
+        + isFullyDispensed() : boolean
+        + addDispensedQuantity(quantity : int) : void
+        + getProgressPercentage() : double
+    }
+
+    class Dispensation {
+        - id : Long {PK}
+        - prescriptionId : Long {FK}
+        - pharmacistRpps : String {FK}
+        - dispensationDate : LocalDateTime
+        - type : DispensationType
+        - comment : String
+        + isComplete() : boolean
+        + getTotalItemsDispensed() : int
+        + generateReceipt() : String
+    }
+
+    class DispensationItem {
+        - id : Long {PK}
+        - dispensationId : Long {FK}
+        - prescriptionItemId : Long {FK}
+        - medicineId : Long {FK}
+        - dispensedQuantity : int
+        + validateQuantity() : boolean
+    }
+
+    ' ============ UTILITAIRES ============
+
+    class PrescriptionValidator {
+        + validate(prescription : Prescription) : List<String>
+        + validateAll(prescriptions : List<Prescription>) : Map<Prescription, List<String>>
+    }
+
+    class QRCodeGenerator {
+        + generate(prescription : Prescription) : Image
+        + generateData(prescription : Prescription) : String
+        + verifyIntegrity(qrData : String) : boolean
+    }
+
+}
+
+' ============ RELATIONSHIPS ============
+
+Patient "1" -- "0..*" Prescription : has >
+Doctor "1" -- "0..*" Prescription : writes >
+Prescription "1" *-- "1..*" PrescriptionItem : contains >
+PrescriptionItem "0..*" --> "1" Medicine : references >
+Prescription "1" -- "0..*" Dispensation : results in >
+Dispensation "0..*" --> "1" Pharmacist : carried out by >
+Dispensation "1" *-- "1..*" DispensationItem : contains >
+DispensationItem "0..*" --> "1" PrescriptionItem : references >
+DispensationItem "0..*" --> "1" Medicine : references >
+
+Prescription ..> PrescriptionStatus
+Dispensation ..> DispensationType
+Doctor ..> InactivationReason
+
+PrescriptionValidator ..> Prescription : validates >
+QRCodeGenerator ..> Prescription : generates >
+
+@enduml
