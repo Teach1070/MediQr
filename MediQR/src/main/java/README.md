@@ -45,15 +45,14 @@ Les tests fonctionnels élémentaires pour le projet sont les suivants :
 | Tous  | Choix de l’architecture MVC                 |
 | Elias | Initialisation du dépôt Git                 |
 | Elias | Mise en place du projet JavaFX / Maven      |
-| Tous  | Création des premières vues FXML            |
 
 ### Semaine 2 - 6H
 | Qui   | Description                                   |
 |-------|-----------------------------------------------|
-| Elias | Implémentation des classes du modèle          |
-| Adem  | Création de la base de données SQLite         |
-| Tous  | Mise en place des repositories                |
+| Elias | Création des packages Java                    |
+| Tous  | Création du model Package                     |
 | Tous  | Création et liaison des vues FXML principales |
+| Adem  | Création du schema de la base de données      |
 
 ### Semaine 3 - 6H
 | Qui   | Description                                                 |
@@ -62,6 +61,7 @@ Les tests fonctionnels élémentaires pour le projet sont les suivants :
 | Adem  | Développement de la gestion des médecins et des médicaments |
 | Tous  | Développement de la gestion des prescriptions               |
 | Tous  | Liaison entre modèle la base de données et interface        |
+| Tous  | Création de la base de données SQLite                       |
 
 ### Semaine 4 - 6H
 | Qui   | Description |
