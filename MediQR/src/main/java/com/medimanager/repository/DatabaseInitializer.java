@@ -8,7 +8,6 @@ import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.util.stream.Collectors;
 
 /**
  * Utility class for initializing the SQLite database.
@@ -112,36 +111,60 @@ public class DatabaseInitializer {
                 " (searched in: resources root, resources/database/, ./database/)");
         }
         
-        // Read the entire script
-        String sqlScript;
-        try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(is, StandardCharsets.UTF_8))) {
-            sqlScript = reader.lines().collect(Collectors.joining("\n"));
-        }
-        
-        // Execute script
-        try (Connection conn = DatabaseConnection.getInstance().getConnection();
+        // Execute script statement by statement while preserving trigger blocks.
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
+             Connection conn = DatabaseConnection.getInstance().getConnection();
              Statement stmt = conn.createStatement()) {
-            
-            // Split by semicolon to execute statements individually
-            // (SQLite doesn't support executing multiple statements at once via execute())
-            String[] statements = sqlScript.split(";");
-            
-            for (String statement : statements) {
-                String trimmed = statement.trim();
-                if (!trimmed.isEmpty() && 
-                    !trimmed.startsWith("--") && 
-                    !trimmed.startsWith("/*")) {
-                    try {
-                        stmt.execute(trimmed);
-                    } catch (SQLException e) {
-                        // Ignore "table already exists" errors
-                        if (!e.getMessage().contains("already exists")) {
-                            System.err.println("Error executing: " + trimmed.substring(0, Math.min(50, trimmed.length())) + "...");
-                            System.err.println("  " + e.getMessage());
-                        }
-                    }
+
+            StringBuilder currentStatement = new StringBuilder();
+            String line;
+            boolean insideTrigger = false;
+
+            while ((line = reader.readLine()) != null) {
+                String trimmedLine = line.trim();
+
+                if (trimmedLine.isEmpty() || trimmedLine.startsWith("--")) {
+                    continue;
                 }
+
+                if (!insideTrigger && trimmedLine.toUpperCase().startsWith("CREATE TRIGGER")) {
+                    insideTrigger = true;
+                }
+
+                currentStatement.append(line).append('\n');
+
+                if (!insideTrigger && trimmedLine.endsWith(";")) {
+                    executeStatement(stmt, currentStatement.toString());
+                    currentStatement.setLength(0);
+                } else if (insideTrigger && "END;".equalsIgnoreCase(trimmedLine)) {
+                    executeStatement(stmt, currentStatement.toString());
+                    currentStatement.setLength(0);
+                    insideTrigger = false;
+                }
+            }
+
+            if (!currentStatement.toString().trim().isEmpty()) {
+                executeStatement(stmt, currentStatement.toString());
+            }
+        }
+    }
+
+    private static void executeStatement(Statement stmt, String sql) {
+        String trimmed = sql.trim();
+        if (trimmed.endsWith(";")) {
+            trimmed = trimmed.substring(0, trimmed.length() - 1).trim();
+        }
+
+        if (trimmed.isEmpty()) {
+            return;
+        }
+
+        try {
+            stmt.execute(trimmed);
+        } catch (SQLException e) {
+            if (!e.getMessage().contains("already exists")) {
+                System.err.println("Error executing: " + trimmed.substring(0, Math.min(50, trimmed.length())) + "...");
+                System.err.println("  " + e.getMessage());
             }
         }
     }
