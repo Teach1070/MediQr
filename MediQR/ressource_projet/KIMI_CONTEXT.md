@@ -24,10 +24,10 @@
 
 ### 🔗 Dépendances critiques
 Elias a besoin de ces méthodes de Adem pour fonctionner :
-- `PatientService.getPatientBySSN(String ssn)` → retourne un Patient
-- `PatientService.patientExists(String ssn)` → retourne boolean
-- `QRCodeService.decodeQRCode(String qrData)` → pour lire les QR
-- `AuditService.logPrescriptionViewed(...)` → pour tracer les consultations
+- `PatientService.getPatientBySSN(String ssn)` → retourne un Patient ✅ **PRÊT**
+- `PatientService.patientExists(String ssn)` → retourne boolean ✅ **PRÊT**
+- `QRCodeService.decodeQRCode(String qrData)` → pour lire les QR ⏳ Semaine 2
+- `AuditService.logPrescriptionViewed(...)` → pour tracer les consultations ⏳ Semaine 2
 
 ---
 
@@ -96,7 +96,7 @@ com.medimanager
 
 ---
 
-## ✅ Statut de développement (à mettre à jour)
+## ✅ Statut de développement
 
 ### ✅ BASE DE DONNÉES SQLITE CRÉÉE
 **Base de données locale** - Aucun serveur nécessaire!
@@ -106,32 +106,32 @@ com.medimanager
 - `02_data_test.sql` - Données de test
 - `README.md` - Documentation
 
-**Localisation :** `data/mediqr.db` (créé automatiquement au premier démarrage)
+**Localisation :** `data/mediqr.db` (créé manuellement avec SQLite CLI)
 
 **Tables :** patient, doctor, pharmacist, medicine, prescription, prescription_item, dispensation, dispensation_item, audit_log
+
+**Données de test :** 8 patients, 5 médecins, 3 pharmaciens, 20 médicaments, 10 prescriptions
 
 ---
 
 ### Branche `adem` (Adem) - En développement
 
 #### ✅ JOUR 1 COMPLETÉ
-- [x] **DatabaseConnection** - Singleton pour connexion JDBC
+- [x] **DatabaseConnection** - Singleton pour connexion JDBC SQLite
 - [x] **PatientRepository** 
   - [x] `findBySSN(String ssn)` → Patient
   - [x] `exists(String ssn)` → boolean
   - [x] CRUD complet (save, update, delete, findAll)
   - [x] `searchByName(String query)`
-- [x] **Patient model** - Classe complète avec getters/setters
+- [x] **Patient model** - Classe complète avec getters/setters, getAge(), getFullName()
 - [x] **PatientRepositoryTest** - Tests de validation
-
-**📢 COMMUNICATION : Prévenir Elias que `patientExists()` est disponible !**
 
 ---
 
 #### ✅ JOUR 2 COMPLETÉ
 - [x] **PatientService**
-  - [x] `getPatientBySSN(String ssn)` → Patient (INTERFACE ELIAS)
-  - [x] `patientExists(String ssn)` → boolean (INTERFACE ELIAS)
+  - [x] `getPatientBySSN(String ssn)` → Patient (INTERFACE ELIAS) ✅
+  - [x] `patientExists(String ssn)` → boolean (INTERFACE ELIAS) ✅
   - [x] `createPatient(Patient p)` avec validation complète
   - [x] `updatePatient(Patient p)` avec validation
   - [x] `deletePatient(String ssn)`
@@ -141,58 +141,38 @@ com.medimanager
   - [x] Validation : nom/prénom obligatoires, date de naissance
 - [x] **PatientServiceTest** - Tests de validation
 
-**📢 COMMUNICATION : Elias peut maintenant utiliser toutes les interfaces !**
+**📢 COMMUNICATION : Elias peut utiliser `patientExists()` et `getPatientBySSN()` !**
 
-#### Priorité 1 : CRITIQUE 🔴 (Bloquant pour Elias)
-- [x] **PatientRepository** (JOUR 1 ✅)
-- [x] **PatientService** (JOUR 2 ✅)
-  
-- [ ] **PatientService**
-  - [ ] `getPatientBySSN(String ssn)` → Patient (INTERFACE ELIAS)
-  - [ ] `patientExists(String ssn)` → boolean (INTERFACE ELIAS)
-  - [ ] `createPatient(Patient p)` avec validation
-  - [ ] `updatePatient(Patient p)` avec validation
-  - [ ] `deletePatient(String ssn)`
-  - [ ] `getAllPatients()`
-  - [ ] `searchPatients(String query)`
-  - Validation : SSN format français (15 chiffres), email, téléphone
+---
 
-- [ ] **PatientController + Vue liste**
-  - [ ] TableView des patients
+#### ⏳ JOUR 3-4 - À FAIRE (Prochaine étape)
+- [ ] **PatientController**
+  - [ ] Connecter au PatientService
+  - [ ] Charger liste patients au démarrage
+  - [ ] Gérer sélection dans TableView
   - [ ] Boutons : Nouveau, Modifier, Supprimer
-  - [ ] Barre de recherche
+- [ ] **Vue liste patients (PatientView.fxml)**
+  - [ ] TableView avec colonnes (Nom, Prénom, SSN, Téléphone)
+  - [ ] Barre de recherche (filtre en temps réel)
+  - [ ] Boutons d'action
 
-#### Priorité 2 : IMPORTANT 🟡
-- [ ] **PatientFormController + Vue formulaire**
+#### ⏳ JOUR 5 - À FAIRE
+- [ ] **PatientFormController**
+  - [ ] Mode création vs édition
+  - [ ] Validation en temps réel
+- [ ] **Vue formulaire (PatientFormView.fxml)**
   - [ ] Champs : SSN, Nom, Prénom, Date naissance, Téléphone, Email, Adresse
-  - [ ] Validation temps réel (bordures rouges si invalide)
-  - [ ] Mode Création vs Édition
+  - [ ] Bordures rouges si invalide
 
-- [ ] **QRCodeService**
-  - [ ] `generateQRCode(Prescription prescription)` → Image
-  - [ ] `generateData(Prescription prescription)` → String (format JSON/texte)
-  - [ ] `decodeQRCode(String qrData)` → Prescription info (INTERFACE ELIAS)
-  - Format QR : numéro prescription + RPPS médecin + SSN patient
+---
 
-#### Priorité 3 : MOYEN 🟢
-- [ ] **ScanController + Vue scan**
-  - [ ] Intégration webcam (librairie webcam)
-  - [ ] Scan depuis fichier image
-  - [ ] Interface : bouton Scanner + zone aperçu
+#### 📅 SEMAINE 2 - QR CODE & AUDIT (À FAIRE)
+- [ ] **QRCodeService** - Génération et décodage QR
+- [ ] **ScanController** - Lecture QR (webcam/fichier)
+- [ ] **AuditService** - Journal d'audit
+- [ ] Intégration avec Elias
 
-- [ ] **AuditService**
-  - [ ] Table `audit_log` : id, timestamp, user_id, action, entity_type, entity_id, details
-  - [ ] `logPatientCreated(Patient p)`
-  - [ ] `logPatientUpdated(Patient p)`
-  - [ ] `logPatientDeleted(String ssn)`
-  - [ ] `logPrescriptionViewed(Prescription p)` (INTERFACE ELIAS)
-  - [ ] `logLogin(User u)` / `logLogout(User u)`
-  - [ ] `logQRCodeScanned(String data)`
-
-- [ ] **Polissage**
-  - [ ] Messages d'erreur utilisateur
-  - [ ] Validation SSN : supprimer espaces avant stockage
-  - [ ] Logger (pas de System.out.println)
+---
 
 ### Branche `main` (Elias) - En développement
 - Gestion des prescriptions (formulaire, liste, détails)
@@ -279,19 +259,14 @@ Quand l'utilisateur demande de l'aide, vérifier :
 
 ## 💬 Communication équipe
 
-| Moment | Action |
-|--------|--------|
-| Fin Jour 1 (Adem) | Prévenir Elias : PatientRepository prêt |
-| Fin Jour 2 (Adem) | Prévenir Elias : `patientExists()` disponible |
-| Fin Semaine 1 | Elias teste avec prescriptions |
-| Fin Semaine 2 | Test ensemble avant merge |
+| Moment | Action | Statut |
+|--------|--------|--------|
+| Fin Jour 1 (Adem) | Prévenir Elias : PatientRepository prêt | ✅ FAIT |
+| Fin Jour 2 (Adem) | Prévenir Elias : `patientExists()` disponible | ✅ FAIT |
+| Fin Semaine 1 | Elias teste avec prescriptions | ⏳ À venir |
+| Fin Semaine 2 | Test ensemble avant merge | ⏳ À venir |
 
 ---
 
 **Dernière mise à jour :** 2026-04-11
-**Changement majeur :** ✅ Migration MySQL → **SQLite** (plus simple pour le projet!)
-**Prochaine action attendue :** 
-1. ✅ Base de données SQLite créée
-2. ✅ PatientRepository (Jour 1) - TERMINÉ
-3. ✅ PatientService (Jour 2) - TERMINÉ
-4. 🔄 PatientController + UI Liste (Jour 3-4) - Interface JavaFX
+**Résumé :** Jour 1 ✅ | Jour 2 ✅ | Jour 3-4 🔄 (prochaine étape)
