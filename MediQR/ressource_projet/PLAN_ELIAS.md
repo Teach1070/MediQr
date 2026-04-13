@@ -74,7 +74,7 @@ Améliorations et features additionnelles
 - [x] Implémenter findByNumber()
 - [x] Implémenter findByPatientSSN() (pour historique)
 - [x] Tester avec données bidons
-- [ ] **COMMIT**
+- [x] **COMMIT**
 
 ---
 
@@ -91,7 +91,7 @@ Améliorations et features additionnelles
 - [x] Créer PrescriptionItemRepository
 - [x] Implémenter CRUD
 - [x] Tester avec une prescription + 2-3 items
-- [ ] **COMMIT**
+- [x] **COMMIT**
 
 ---
 
