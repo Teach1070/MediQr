@@ -20,8 +20,9 @@ Ce dossier contient les scripts SQL pour créer la base de données SQLite de l'
 
 | Fichier | Description |
 |---------|-------------|
-| `mediqrdatabase.sql` | Création des tables et vues SQLite |
 | `README.md` | Ce fichier |
+
+> **Note :** Les scripts SQL (`mediqrdatabase.sql` et `02_data_test.sql`) sont situés dans `src/main/resources/` pour être embarqués dans le JAR par Maven.
 
 ---
 
@@ -55,8 +56,9 @@ Si vous voulez créer la base manuellement :
 # Créer le dossier data
 mkdir data
 
-# Créer la base de données
-sqlite3 data/mediqr.db < mediqrdatabase.sql
+# Créer la base de données (les scripts sont dans src/main/resources/)
+sqlite3 data/mediqr.db < src/main/resources/mediqrdatabase.sql
+sqlite3 data/mediqr.db < src/main/resources/02_data_test.sql
 
 # Vérifier
 sqlite3 data/mediqr.db ".tables"
@@ -65,7 +67,8 @@ sqlite3 data/mediqr.db ".tables"
 ### Avec un outil graphique :
 1. Installer **DB Browser for SQLite** (https://sqlitebrowser.org/)
 2. Créer une nouvelle base de données `data/mediqr.db`
-3. Ouvrir et exécuter `mediqrdatabase.sql`
+3. Ouvrir et exécuter `src/main/resources/mediqrdatabase.sql`
+4. Ouvrir et exécuter `src/main/resources/02_data_test.sql`
 
 ---
 

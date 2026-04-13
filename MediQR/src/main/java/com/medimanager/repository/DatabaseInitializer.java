@@ -53,21 +53,11 @@ public class DatabaseInitializer {
         
         try {
             // Execute schema creation
-            try {
-                executeSqlScript("mediqrdatabase.sql");
-            } catch (Exception e) {
-                // Try alternate location
-                executeSqlScript("database/mediqrdatabase.sql");
-            }
+            executeSqlScript("mediqrdatabase.sql");
             System.out.println("Database schema created successfully!");
             
             // Execute test data
-            try {
-                executeSqlScript("02_data_test.sql");
-            } catch (Exception e) {
-                // Try alternate location
-                executeSqlScript("database/02_data_test.sql");
-            }
+            executeSqlScript("02_data_test.sql");
             System.out.println("Test data loaded successfully!");
             
             System.out.println("Database initialization complete!");
@@ -93,22 +83,8 @@ public class DatabaseInitializer {
                 .getResourceAsStream(scriptName);
         
         if (is == null) {
-            // Try with database/ prefix (for development)
-            is = DatabaseInitializer.class.getClassLoader()
-                    .getResourceAsStream("database/" + scriptName);
-        }
-        
-        // Also try from file system (for development)
-        if (is == null) {
-            java.io.File file = new java.io.File("database/" + scriptName);
-            if (file.exists()) {
-                is = new java.io.FileInputStream(file);
-            }
-        }
-        
-        if (is == null) {
             throw new RuntimeException("SQL script not found: " + scriptName + 
-                " (searched in: resources root, resources/database/, ./database/)");
+                " (searched in resources root)");
         }
         
         // Execute script statement by statement while preserving trigger blocks.
