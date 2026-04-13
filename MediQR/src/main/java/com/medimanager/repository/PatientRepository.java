@@ -202,7 +202,7 @@ public class PatientRepository {
      * 
      * @param rs the ResultSet from a query
      * @return a populated Patient object
-     * @throws SQLException if reading fails
+     * @throws SQLException if reading failsque
      */
     private Patient mapResultSetToPatient(ResultSet rs) throws SQLException {
         Patient patient = new Patient();
