@@ -146,7 +146,11 @@ public class PatientRepositoryTest {
             e.printStackTrace();
         } finally {
             // Close connection
-            DatabaseConnection.getInstance().closeConnection();
+            try {
+                DatabaseConnection.getInstance().closeConnection();
+            } catch (SQLException e) {
+                System.err.println("Error closing database connection: " + e.getMessage());
+            }
         }
     }
 }

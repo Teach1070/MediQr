@@ -69,12 +69,12 @@ Améliorations et features additionnelles
 - `isAlreadyDispensed()` - Pour vérifier si déjà délivrée
 
 **Checklist Jour 1** :
-- [ ] Créer PrescriptionRepository
-- [ ] Implémenter save() et update()
-- [ ] Implémenter findByNumber()
-- [ ] Implémenter findByPatientSSN() (pour historique)
-- [ ] Tester avec données bidons
-- [ ] **COMMIT**
+- [x] Créer PrescriptionRepository
+- [x] Implémenter save() et update()
+- [x] Implémenter findByNumber()
+- [x] Implémenter findByPatientSSN() (pour historique)
+- [x] Tester avec données bidons
+- [x] **COMMIT**
 
 ---
 
@@ -88,10 +88,10 @@ Améliorations et features additionnelles
 - Gérer la relation entre prescription et ses items
 
 **Checklist Jour 2** :
-- [ ] Créer PrescriptionItemRepository
-- [ ] Implémenter CRUD
-- [ ] Tester avec une prescription + 2-3 items
-- [ ] **COMMIT**
+- [x] Créer PrescriptionItemRepository
+- [x] Implémenter CRUD
+- [x] Tester avec une prescription + 2-3 items
+- [x] **COMMIT**
 
 ---
 
@@ -331,7 +331,7 @@ Adem aura besoin de ces méthodes :
 ## ✅ Checklist Finale (Avant Merge)
 
 ### Code
-- [ ] Tout compile sans erreur
+- [x] Tout compile sans erreur
 - [ ] Pas de dépendances circulaires
 - [ ] Commentaires sur méthodes publiques
 - [ ] Gestion des exceptions
