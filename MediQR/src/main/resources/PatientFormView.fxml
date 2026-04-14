@@ -1,9 +1,73 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.ButtonType?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.DialogPane?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.RowConstraints?>
 
-<AnchorPane xmlns="http://javafx.com/javafx"
-            xmlns:fx="http://javafx.com/fxml"
+<DialogPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.medimanager.controller.PatientFormController">
 
-</AnchorPane>
+    <buttonTypes>
+        <ButtonType fx:id="saveButtonType" buttonData="OK_DONE" text="Enregistrer"/>
+        <ButtonType buttonData="CANCEL_CLOSE" text="Annuler"/>
+    </buttonTypes>
+
+    <content>
+        <GridPane hgap="10.0" vgap="10.0">
+            <padding>
+                <Insets top="10.0" right="10.0" bottom="10.0" left="10.0"/>
+            </padding>
+
+            <columnConstraints>
+                <ColumnConstraints minWidth="120.0" prefWidth="150.0"/>
+                <ColumnConstraints minWidth="200.0" prefWidth="300.0"/>
+            </columnConstraints>
+
+            <!-- Ligne 0 : SSN -->
+            <Label text="N° Sécurité Sociale :" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+            <TextField fx:id="ssnField" promptText="15 chiffres" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+            <!-- Ligne 1 : Nom -->
+            <Label text="Nom :" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+            <TextField fx:id="lastNameField" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+            <!-- Ligne 2 : Prénom -->
+            <Label text="Prénom :" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+            <TextField fx:id="firstNameField" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+
+            <!-- Ligne 3 : Date de naissance -->
+            <Label text="Date de naissance :" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+            <DatePicker fx:id="birthDatePicker" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+
+            <!-- Ligne 4 : Téléphone -->
+            <Label text="Téléphone :" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+            <TextField fx:id="phoneField" promptText="0X XX XX XX XX" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+
+            <!-- Ligne 5 : Email -->
+            <Label text="Email :" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+            <TextField fx:id="emailField" promptText="exemple@email.com" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+
+            <!-- Ligne 6 : Adresse -->
+            <Label text="Adresse :" GridPane.rowIndex="6" GridPane.columnIndex="0"/>
+            <TextField fx:id="addressField" GridPane.rowIndex="6" GridPane.columnIndex="1"/>
+
+            <rowConstraints>
+                <RowConstraints/>
+                <RowConstraints/>
+                <RowConstraints/>
+                <RowConstraints/>
+                <RowConstraints/>
+                <RowConstraints/>
+                <RowConstraints/>
+            </rowConstraints>
+        </GridPane>
+    </content>
+
+</DialogPane>

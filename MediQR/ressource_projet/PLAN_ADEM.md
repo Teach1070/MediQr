@@ -93,31 +93,31 @@ Améliorations et features additionnelles
 
 ---
 
-#### Jour 3-4 - PatientController + UI Liste ⏳ À FAIRE
+#### Jour 3-4 - PatientController + UI Liste ✅ TERMINÉ
 **Objectif** : Interface utilisateur pour voir/lister les patients
 
 **Tâches** :
-- ⏳ Créer le controller qui gère les interactions UI
-- ⏳ Créer la vue liste des patients (TableView)
-- ⏳ Connecter la TableView au service
-- ⏳ Ajouter les boutons : Nouveau, Modifier, Supprimer
-- ⏳ Ajouter une barre de recherche
+- ✅ Créer le controller qui gère les interactions UI
+- ✅ Créer la vue liste des patients (TableView)
+- ✅ Connecter la TableView au service
+- ✅ Ajouter les boutons : Nouveau, Modifier, Supprimer
+- ✅ Ajouter une barre de recherche
 
 **Fichiers UI à créer** :
 - Vue liste des patients (TableView avec colonnes)
 
 **Checklist Jours 3-4** :
-- [ ] Créer la vue liste patients
-- [ ] Créer PatientController
-- [ ] Connecter TableView au PatientService
-- [ ] Ajouter boutons : Nouveau, Modifier, Supprimer
-- [ ] Ajouter barre de recherche
-- [ ] Tester : créer 3-4 patients bidons
-- [ ] **COMMIT**
+- [x] Créer la vue liste patients
+- [x] Créer PatientController
+- [x] Connecter TableView au PatientService
+- [x] Ajouter boutons : Nouveau, Modifier, Supprimer
+- [x] Ajouter barre de recherche
+- [x] Tester : créer 3-4 patients bidons
+- [x] **COMMIT**
 
 ---
 
-#### Jour 5 - Formulaire Patient (UI) ⏳ À FAIRE
+#### Jour 5 - Formulaire Patient (UI) ✅ TERMINÉ
 **Objectif** : Formulaire complet création/édition
 
 **Champs du formulaire** :
@@ -135,12 +135,12 @@ Améliorations et features additionnelles
 - Vue formulaire patient (création/édition)
 
 **Checklist Jour 5** :
-- [ ] Créer la vue formulaire patient
-- [ ] Créer PatientFormController
-- [ ] Connecter champs à l'objet Patient
-- [ ] Validation en temps réel (bordures rouges si invalide)
-- [ ] Gérer mode Création vs Édition
-- [ ] **COMMIT**
+- [x] Créer la vue formulaire patient
+- [x] Créer PatientFormController
+- [x] Connecter champs à l'objet Patient
+- [x] Validation via PatientService
+- [x] Gérer mode Création vs Édition
+- [x] **COMMIT**
 
 ---
 
@@ -329,7 +329,7 @@ SEMAINE 1                    SEMAINE 2
                   ↓
            ┌─────────────┐
            │ Jour 3-5    │
-           │UI Patient ⏳ │
+           │UI Patient ✅│
            │(Controller, │
            │ Formulaire) │
            └─────────────┘

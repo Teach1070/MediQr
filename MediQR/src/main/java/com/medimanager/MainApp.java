@@ -1,0 +1,39 @@
+package com.medimanager;
+
+import com.medimanager.repository.DatabaseInitializer;
+import javafx.application.Application;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.stage.Stage;
+
+/**
+ * JavaFX entry point for the MediQR application.
+ * Opens the patient management view.
+ *
+ * @author Adem
+ * @version 1.0
+ */
+public class MainApp extends Application {
+
+    @Override
+    public void start(Stage primaryStage) throws Exception {
+        // Initialize the database before loading the UI
+        DatabaseInitializer.initializeDatabase();
+
+        // Load the patient list view
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("/PatientView.fxml"));
+        Parent root = loader.load();
+
+        Scene scene = new Scene(root);
+        primaryStage.setTitle("MediQR - Gestion des Patients");
+        primaryStage.setScene(scene);
+        primaryStage.setMinWidth(900);
+        primaryStage.setMinHeight(600);
+        primaryStage.show();
+    }
+
+    public static void main(String[] args) {
+        launch(args);
+    }
+}
