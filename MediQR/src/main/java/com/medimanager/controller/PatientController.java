@@ -68,6 +68,9 @@ public class PatientController {
     private Button newButton;
 
     @FXML
+    private Button newPrescriptionButton;
+
+    @FXML
     private Button editButton;
 
     @FXML
@@ -120,6 +123,7 @@ public class PatientController {
             searchField.clear();
             loadPatientsAsync();
         });
+        newPrescriptionButton.setOnAction(event -> handleNewPrescription());
         newButton.setOnAction(event -> handleNewPatient());
         editButton.setOnAction(event -> handleEditPatient());
         deleteButton.setOnAction(event -> handleDeletePatient());
@@ -208,6 +212,29 @@ public class PatientController {
 
     private void handleNewPatient() {
         showPatientForm(null);
+    }
+
+    private void handleNewPrescription() {
+        Patient selected = patientTableView.getSelectionModel().getSelectedItem();
+
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/PrescriptionFormView.fxml"));
+            DialogPane dialogPane = loader.load();
+
+            PrescriptionFormController controller = loader.getController();
+            if (selected != null) {
+                controller.setPreferredPatientSsn(selected.getSocialSecurityNumber());
+            }
+            controller.setPreferredDoctorRpps("12345678901");
+
+            Dialog<ButtonType> dialog = new Dialog<>();
+            dialog.setDialogPane(dialogPane);
+            dialog.setTitle("Nouvelle prescription");
+            dialog.showAndWait();
+        } catch (IOException e) {
+            showAlert(Alert.AlertType.ERROR, "Erreur",
+                    "Impossible d'ouvrir le formulaire de prescription : " + e.getMessage());
+        }
     }
 
     private void handleEditPatient() {

@@ -116,12 +116,12 @@ Améliorations et features additionnelles
 - Ou attends qu'Adem pousse sa branche
 
 **Checklist Jour 3** :
-- [ ] Créer PrescriptionService
-- [ ] Implémenter createPrescription()
-- [ ] Implémenter getPatientHistory()
-- [ ] Générer numéro unique de prescription
-- [ ] Tester création complète (prescription + items)
-- [ ] **COMMIT**
+- [x] Créer PrescriptionService
+- [x] Implémenter createPrescription()
+- [x] Implémenter getPatientHistory()
+- [x] Générer numéro unique de prescription
+- [x] Tester création complète (prescription + items)
+- [x] **COMMIT**
 
 ---
 
@@ -151,13 +151,13 @@ Améliorations et features additionnelles
 - Bouton supprimer la ligne
 
 **Checklist Jours 4-5** :
-- [ ] Créer la vue formulaire prescription
-- [ ] Créer PrescriptionFormController
-- [ ] Gérer ajout/suppression de lignes médicaments
-- [ ] Calcul auto dates (émission vers expiration)
-- [ ] Validation (patient existe, au moins 1 médicament)
-- [ ] Test : créer 2-3 prescriptions
-- [ ] **COMMIT**
+- [x] Créer la vue formulaire prescription
+- [x] Créer PrescriptionFormController
+- [x] Gérer ajout/suppression de lignes médicaments
+- [x] Calcul auto dates (émission vers expiration)
+- [x] Validation (patient existe, au moins 1 médicament)
+- [x] Test : créer 2-3 prescriptions
+- [x] **COMMIT**
 
 ---
 

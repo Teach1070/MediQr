@@ -113,6 +113,45 @@ class PrescriptionServiceTest {
         assertNull(service.getPrescriptionByNumber(firstNumber));
     }
 
+    @Test
+    void createThreePrescriptions_supportsRepeatedCreationsAndDefaultExpiration() {
+        Prescription first = createHeader("487065432109879", "12345678901",
+                LocalDateTime.of(2026, 4, 15, 9, 0), "Prescription 1");
+        Prescription second = createHeader("587065432109880", "12345678902",
+                LocalDateTime.of(2026, 4, 15, 10, 0), "Prescription 2");
+        Prescription third = createHeader("687065432109881", "12345678903",
+                LocalDateTime.of(2026, 4, 15, 11, 0), "Prescription 3");
+        third.setExpirationDate(null);
+
+        Prescription createdFirst = service.createPrescription(first, List.of(createItem(1, 12, "matin")));
+        Prescription createdSecond = service.createPrescription(second, List.of(createItem(5, 20, "soir")));
+        Prescription createdThird = service.createPrescription(third, List.of(createItem(7, 30, "midi")));
+
+        assertNotNull(createdFirst.getId());
+        assertNotNull(createdSecond.getId());
+        assertNotNull(createdThird.getId());
+        assertEquals(3, List.of(createdFirst.getNumber(), createdSecond.getNumber(), createdThird.getNumber()).stream()
+                .distinct().count());
+        assertEquals(LocalDateTime.of(2026, 7, 15, 11, 0), createdThird.getExpirationDate());
+        assertTrue(service.getPatientHistory("487065432109879").stream()
+                .anyMatch(prescription -> createdFirst.getNumber().equals(prescription.getNumber())));
+        assertTrue(service.getPatientHistory("587065432109880").stream()
+                .anyMatch(prescription -> createdSecond.getNumber().equals(prescription.getNumber())));
+        assertTrue(service.getPatientHistory("687065432109881").stream()
+                .anyMatch(prescription -> createdThird.getNumber().equals(prescription.getNumber())));
+    }
+
+    private Prescription createHeader(String patientSsn, String doctorRpps, LocalDateTime issueDate, String comment) {
+        Prescription prescription = new Prescription();
+        prescription.setPatientSsn(patientSsn);
+        prescription.setDoctorRpps(doctorRpps);
+        prescription.setIssueDate(issueDate);
+        prescription.setExpirationDate(issueDate.plusMonths(3));
+        prescription.setStatus(PrescriptionStatus.ACTIVE);
+        prescription.setGlobalComment(comment);
+        return prescription;
+    }
+
     private PrescriptionItem createItem(int medicineId, int prescribedQuantity, String instructions) {
         PrescriptionItem item = new PrescriptionItem();
         item.setMedicineId(medicineId);
