@@ -43,7 +43,7 @@
 
     <!-- Tableau des patients -->
     <center>
-        <TableView fx:id="patientTableView" VBox.vgrow="ALWAYS">
+        <TableView fx:id="patientTableView">
             <columns>
                 <TableColumn fx:id="ssnColumn" text="N° Sécurité Sociale" prefWidth="160.0"/>
                 <TableColumn fx:id="lastNameColumn" text="Nom" prefWidth="140.0"/>

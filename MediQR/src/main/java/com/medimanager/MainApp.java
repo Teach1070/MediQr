@@ -20,6 +20,7 @@ public class MainApp extends Application {
     public void start(Stage primaryStage) throws Exception {
         // Initialize the database before loading the UI
         DatabaseInitializer.initializeDatabase();
+        System.out.println("Database path: " + java.nio.file.Paths.get("data/mediqr.db").toAbsolutePath());
 
         // Load the patient list view
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/PatientView.fxml"));

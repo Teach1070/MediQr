@@ -86,6 +86,7 @@ public class PatientController {
      */
     @FXML
     public void initialize() {
+        System.out.println("PatientController.initialize() called");
         setupTableColumns();
         patientTableView.setItems(patientList);
         setupEventHandlers();
@@ -139,25 +140,33 @@ public class PatientController {
      * Loads all patients from the database in a background thread.
      */
     private void loadPatientsAsync() {
+        System.out.println("loadPatientsAsync() called");
         statusLabel.setVisible(true);
         statusLabel.setText("Chargement des patients...");
 
         Task<List<Patient>> task = new Task<>() {
             @Override
             protected List<Patient> call() throws Exception {
-                return patientService.getAllPatients();
+                List<Patient> patients = patientService.getAllPatients();
+                System.out.println("Thread: loaded " + patients.size() + " patients");
+                return patients;
             }
         };
 
         task.setOnSucceeded(event -> {
-            patientList.setAll(task.getValue());
+            List<Patient> result = task.getValue();
+            System.out.println("setOnSucceeded: setting " + result.size() + " patients to table");
+            patientList.setAll(result);
+            patientTableView.refresh();
             statusLabel.setVisible(false);
         });
 
         task.setOnFailed(event -> {
+            Throwable ex = task.getException();
+            System.out.println("setOnFailed: " + (ex != null ? ex.getMessage() : "unknown error"));
             statusLabel.setText("Erreur de chargement");
             showAlert(Alert.AlertType.ERROR, "Erreur",
-                    "Impossible de charger les patients : " + task.getException().getMessage());
+                    "Impossible de charger les patients : " + (ex != null ? ex.getMessage() : "unknown"));
         });
 
         new Thread(task).start();
