@@ -12,6 +12,7 @@
 
 <DialogPane xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
+            fx:id="dialogPane"
             fx:controller="com.medimanager.controller.PatientFormController">
 
     <buttonTypes>

@@ -94,7 +94,7 @@ public class PatientRepository {
             stmt.setString(1, patient.getSocialSecurityNumber());
             stmt.setString(2, patient.getLastName());
             stmt.setString(3, patient.getFirstName());
-            stmt.setDate(4, Date.valueOf(patient.getBirthDate()));
+            stmt.setString(4, patient.getBirthDate().toString());
             stmt.setString(5, patient.getPhone());
             stmt.setString(6, patient.getEmail());
             stmt.setString(7, patient.getAddress());
@@ -118,7 +118,7 @@ public class PatientRepository {
         try (PreparedStatement stmt = connection.prepareStatement(sql)) {
             stmt.setString(1, patient.getLastName());
             stmt.setString(2, patient.getFirstName());
-            stmt.setDate(3, Date.valueOf(patient.getBirthDate()));
+            stmt.setString(3, patient.getBirthDate().toString());
             stmt.setString(4, patient.getPhone());
             stmt.setString(5, patient.getEmail());
             stmt.setString(6, patient.getAddress());
@@ -210,7 +210,24 @@ public class PatientRepository {
         patient.setSocialSecurityNumber(rs.getString("social_security_number"));
         patient.setLastName(rs.getString("last_name"));
         patient.setFirstName(rs.getString("first_name"));
-        patient.setBirthDate(rs.getDate("birth_date").toLocalDate());
+        String birthDateStr = rs.getString("birth_date");
+        if (birthDateStr != null && !birthDateStr.isEmpty()) {
+            try {
+                patient.setBirthDate(java.time.LocalDate.parse(birthDateStr));
+            } catch (java.time.format.DateTimeParseException e) {
+                // SQLite sometimes stores dates as timestamps when using setDate()
+                try {
+                    long ts = Long.parseLong(birthDateStr);
+                    patient.setBirthDate(java.time.Instant.ofEpochMilli(ts)
+                            .atZone(java.time.ZoneId.systemDefault())
+                            .toLocalDate());
+                } catch (NumberFormatException ex) {
+                    patient.setBirthDate(null);
+                }
+            }
+        } else {
+            patient.setBirthDate(null);
+        }
         patient.setPhone(rs.getString("phone"));
         patient.setEmail(rs.getString("email"));
         patient.setAddress(rs.getString("address"));
