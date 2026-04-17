@@ -68,6 +68,9 @@ public class PatientController {
     private Button newButton;
 
     @FXML
+    private Button scanButton;
+
+    @FXML
     private Button newPrescriptionButton;
 
     @FXML
@@ -123,6 +126,7 @@ public class PatientController {
             searchField.clear();
             loadPatientsAsync();
         });
+        scanButton.setOnAction(event -> handleScanQR());
         newPrescriptionButton.setOnAction(event -> handleNewPrescription());
         newButton.setOnAction(event -> handleNewPatient());
         editButton.setOnAction(event -> handleEditPatient());
@@ -208,6 +212,23 @@ public class PatientController {
         });
 
         new Thread(task).start();
+    }
+
+    private void handleScanQR() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/ScanView.fxml"));
+            javafx.scene.Parent root = loader.load();
+
+            javafx.stage.Stage stage = new javafx.stage.Stage();
+            stage.setTitle("MediQR - Scanner");
+            stage.setScene(new javafx.scene.Scene(root));
+            stage.setMinWidth(720);
+            stage.setMinHeight(520);
+            stage.show();
+        } catch (IOException e) {
+            showAlert(Alert.AlertType.ERROR, "Erreur",
+                    "Impossible d'ouvrir le scanner QR : " + e.getMessage());
+        }
     }
 
     private void handleNewPatient() {
