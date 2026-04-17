@@ -65,6 +65,7 @@
                 <Insets top="15.0"/>
             </padding>
             <children>
+                <Button fx:id="newPrescriptionButton" text="+ Nouvelle prescription"/>
                 <Button fx:id="newButton" text="+ Nouveau patient" style="-fx-base: #2e7d32;"/>
                 <Button fx:id="editButton" text="Modifier"/>
                 <Button fx:id="deleteButton" text="Supprimer" style="-fx-base: #c62828;"/>
