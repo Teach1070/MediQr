@@ -120,6 +120,20 @@ public class PrescriptionService {
     }
 
     /**
+     * Returns all medicine lines linked to one prescription.
+     *
+     * @param prescriptionId prescription identifier
+     * @return ordered list of prescription items
+     */
+    public List<PrescriptionItem> getPrescriptionItems(int prescriptionId) {
+        try {
+            return prescriptionItemRepository.findByPrescriptionId(prescriptionId);
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to load prescription items", e);
+        }
+    }
+
+    /**
      * Generates a unique number matching the Day 3 plan format.
      *
      * @return unique number in RX-2025-XXXXXX format

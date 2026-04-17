@@ -1,9 +1,154 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
 
-<AnchorPane xmlns="http://javafx.com/javafx"
-            xmlns:fx="http://javafx.com/fxml"
-            fx:controller="com.medimanager.controller.PrescriptionDetailsController">
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:id="rootPane"
+            fx:controller="com.medimanager.controller.PrescriptionDetailsController"
+            prefWidth="1120.0"
+            prefHeight="760.0">
 
-</AnchorPane>
+    <top>
+        <VBox spacing="14.0">
+            <padding>
+                <Insets top="18.0" right="18.0" bottom="0.0" left="18.0"/>
+            </padding>
+            <children>
+                <HBox alignment="CENTER_LEFT" spacing="18.0">
+                    <children>
+                        <VBox spacing="6.0">
+                            <children>
+                                <Label text="Détails de la prescription">
+                                    <font>
+                                        <Font name="System Bold" size="22.0"/>
+                                    </font>
+                                </Label>
+                                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                    <children>
+                                        <Label text="Numéro :"/>
+                                        <Label fx:id="prescriptionNumberLabel" text="-">
+                                            <font>
+                                                <Font name="System Bold" size="14.0"/>
+                                            </font>
+                                        </Label>
+                                    </children>
+                                </HBox>
+                            </children>
+                        </VBox>
+                        <HBox alignment="CENTER_RIGHT" spacing="10.0" HBox.hgrow="ALWAYS">
+                            <children>
+                                <Button fx:id="printButton" text="Imprimer" onAction="#handlePrint"/>
+                                <Button fx:id="viewQrButton" text="Voir QR" onAction="#handleViewQr"/>
+                                <Button fx:id="viewPatientHistoryButton" text="Voir historique patient"
+                                        onAction="#handleViewPatientHistory"/>
+                            </children>
+                        </HBox>
+                    </children>
+                </HBox>
+                <Separator/>
+            </children>
+        </VBox>
+    </top>
+
+    <center>
+        <ScrollPane fitToWidth="true">
+            <content>
+                <VBox spacing="18.0">
+                    <padding>
+                        <Insets top="18.0" right="18.0" bottom="18.0" left="18.0"/>
+                    </padding>
+                    <children>
+                        <GridPane hgap="16.0" vgap="12.0">
+                            <columnConstraints>
+                                <ColumnConstraints minWidth="170.0" prefWidth="180.0"/>
+                                <ColumnConstraints hgrow="ALWAYS" minWidth="260.0" prefWidth="320.0"/>
+                                <ColumnConstraints minWidth="170.0" prefWidth="180.0"/>
+                                <ColumnConstraints hgrow="ALWAYS" minWidth="260.0" prefWidth="320.0"/>
+                            </columnConstraints>
+
+                            <Label text="Patient - Nom" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                            <Label fx:id="patientLastNameLabel" text="-"
+                                   GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+
+                            <Label text="Médecin - Nom" GridPane.columnIndex="2" GridPane.rowIndex="0"/>
+                            <Label fx:id="doctorNameLabel" text="-"
+                                   GridPane.columnIndex="3" GridPane.rowIndex="0"/>
+
+                            <Label text="Patient - Prénom" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                            <Label fx:id="patientFirstNameLabel" text="-"
+                                   GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+
+                            <Label text="Médecin - RPPS" GridPane.columnIndex="2" GridPane.rowIndex="1"/>
+                            <Label fx:id="doctorRppsLabel" text="-"
+                                   GridPane.columnIndex="3" GridPane.rowIndex="1"/>
+
+                            <Label text="Patient - SSN" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+                            <Label fx:id="patientSsnLabel" text="-"
+                                   GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+
+                            <Label text="Date d'émission" GridPane.columnIndex="2" GridPane.rowIndex="2"/>
+                            <Label fx:id="issueDateLabel" text="-"
+                                   GridPane.columnIndex="3" GridPane.rowIndex="2"/>
+
+                            <Label text="Date d'expiration" GridPane.columnIndex="2" GridPane.rowIndex="3"/>
+                            <Label fx:id="expirationDateLabel" text="-"
+                                   GridPane.columnIndex="3" GridPane.rowIndex="3"/>
+                        </GridPane>
+
+                        <VBox spacing="8.0">
+                            <children>
+                                <Label text="Commentaire global">
+                                    <font>
+                                        <Font name="System Bold" size="15.0"/>
+                                    </font>
+                                </Label>
+                                <TextArea fx:id="globalCommentArea" editable="false" wrapText="true"
+                                          prefRowCount="3" promptText="Aucun commentaire"/>
+                            </children>
+                        </VBox>
+
+                        <VBox spacing="10.0" VBox.vgrow="ALWAYS">
+                            <children>
+                                <Label text="Médicaments prescrits">
+                                    <font>
+                                        <Font name="System Bold" size="15.0"/>
+                                    </font>
+                                </Label>
+                                <TableView fx:id="medicationsTableView" prefHeight="360.0" VBox.vgrow="ALWAYS">
+                                    <columns>
+                                        <TableColumn fx:id="medicineColumn" text="Médicament" prefWidth="220.0"/>
+                                        <TableColumn fx:id="dosageColumn" text="Posologie" prefWidth="170.0"/>
+                                        <TableColumn fx:id="frequencyColumn" text="Fréquence" prefWidth="160.0"/>
+                                        <TableColumn fx:id="durationColumn" text="Durée" prefWidth="120.0"/>
+                                        <TableColumn fx:id="prescribedQuantityColumn" text="Qté prescrite" prefWidth="110.0"/>
+                                        <TableColumn fx:id="remainingQuantityColumn" text="Qté restante" prefWidth="110.0"/>
+                                        <TableColumn fx:id="commentColumn" text="Commentaire spécifique" prefWidth="260.0"/>
+                                    </columns>
+                                    <placeholder>
+                                        <Label text="Aucun médicament à afficher"/>
+                                    </placeholder>
+                                </TableView>
+                            </children>
+                        </VBox>
+                    </children>
+                </VBox>
+            </content>
+        </ScrollPane>
+    </center>
+
+</BorderPane>
