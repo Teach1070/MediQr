@@ -7,6 +7,8 @@ module com.medimanager {
     requires com.google.zxing;
     requires com.google.zxing.javase;
     requires org.slf4j.simple;
+    requires javafx.swing;
+    requires webcam.capture;
 
     opens com.medimanager to javafx.graphics, javafx.fxml;
     opens com.medimanager.controller to javafx.fxml;
