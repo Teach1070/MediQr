@@ -16,33 +16,47 @@
             </font>
         </Label>
 
-        <!-- Preview area -->
-        <ImageView fx:id="previewImageView"
-                   fitHeight="320.0" fitWidth="480.0"
-                   layoutX="24.0" layoutY="60.0"
-                   pickOnBounds="true" preserveRatio="true"
-                   style="-fx-background-color: #f0f0f0; -fx-border-color: #cccccc; -fx-border-width: 1;" />
-
-        <!-- Control buttons -->
-        <VBox layoutX="520.0" layoutY="60.0" prefWidth="176.0" spacing="12.0">
-            <Button fx:id="loadFileButton"
-                    prefHeight="40.0" prefWidth="176.0"
-                    text="Charger depuis un fichier" />
-            <Button fx:id="startWebcamButton"
-                    prefHeight="40.0" prefWidth="176.0"
-                    text="Démarrer la webcam" />
-            <Button fx:id="captureButton"
-                    prefHeight="40.0" prefWidth="176.0"
-                    text="Capturer &amp; Scanner" />
-        </VBox>
-
-        <!-- Result area -->
-        <Label layoutX="24.0" layoutY="400.0" text="Résultat :">
+        <!-- Scanner input (douchette sends text + Enter here) -->
+        <Label layoutX="24.0" layoutY="60.0" text="Saisie douchette :">
             <font>
                 <Font name="System Bold" size="14.0" />
             </font>
         </Label>
-        <Label fx:id="resultLabel" layoutX="100.0" layoutY="400.0"
+        <TextField fx:id="scanInputField"
+                   layoutX="160.0" layoutY="56.0"
+                   prefHeight="30.0" prefWidth="400.0"
+                   promptText="Scannez un QR code avec la douchette USB..." />
+        <Button fx:id="clearButton" layoutX="580.0" layoutY="56.0"
+                prefHeight="30.0" prefWidth="100.0" text="Effacer" />
+
+        <!-- Preview area for file-loaded QR codes -->
+        <Label layoutX="24.0" layoutY="105.0" text="Aperçu image :">
+            <font>
+                <Font name="System Bold" size="14.0" />
+            </font>
+        </Label>
+        <ImageView fx:id="previewImageView"
+                   fitHeight="260.0" fitWidth="400.0"
+                   layoutX="24.0" layoutY="130.0"
+                   pickOnBounds="true" preserveRatio="true"
+                   style="-fx-background-color: #f0f0f0; -fx-border-color: #cccccc; -fx-border-width: 1;" />
+
+        <!-- Control buttons -->
+        <VBox layoutX="450.0" layoutY="130.0" prefWidth="220.0" spacing="12.0">
+            <Button fx:id="loadFileButton"
+                    prefHeight="40.0" prefWidth="220.0"
+                    text="Charger depuis un fichier" />
+            <Label text="La douchette envoie le texte scanné\ndans le champ de saisie ci-dessus."
+                   textFill="#666666" wrapText="true" />
+        </VBox>
+
+        <!-- Result area -->
+        <Label layoutX="24.0" layoutY="410.0" text="Résultat :">
+            <font>
+                <Font name="System Bold" size="14.0" />
+            </font>
+        </Label>
+        <Label fx:id="resultLabel" layoutX="100.0" layoutY="410.0"
                text="Aucun QR code scanné" textFill="#555555">
             <font>
                 <Font size="14.0" />
@@ -51,8 +65,8 @@
 
         <TextArea fx:id="resultDetails"
                   editable="false"
-                  layoutX="24.0" layoutY="430.0"
-                  prefHeight="70.0" prefWidth="672.0"
+                  layoutX="24.0" layoutY="440.0"
+                  prefHeight="60.0" prefWidth="672.0"
                   wrapText="true"
                   promptText="Les détails de la prescription apparaîtront ici..." />
     </children>

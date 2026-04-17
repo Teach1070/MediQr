@@ -1,28 +1,27 @@
 package com.medimanager.controller;
 
-import com.github.sarxos.webcam.Webcam;
-import com.github.sarxos.webcam.WebcamResolution;
 import com.medimanager.model.Prescription;
 import com.medimanager.service.PrescriptionService;
 import com.medimanager.service.QRCodeService;
-import javafx.application.Platform;
-import javafx.embed.swing.SwingFXUtils;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
 import javafx.stage.FileChooser;
 
-import java.awt.image.BufferedImage;
 import java.io.File;
 
 /**
  * Controller for the QR code scanning view.
  *
  * Supports two scanning modes:
- * 1. Load a QR code image from a file
- * 2. Use the webcam to capture and decode a QR code live
+ * 1. Manual input or barcode scanner (USB handheld scanner acts as a keyboard)
+ * 2. Load a QR code image from a file
+ *
+ * The USB scanner (D5100Y 2D) sends the scanned text followed by an Enter key,
+ * which triggers the TextField's onAction event.
  */
 public class ScanController {
 
@@ -30,13 +29,13 @@ public class ScanController {
     private ImageView previewImageView;
 
     @FXML
+    private TextField scanInputField;
+
+    @FXML
     private Button loadFileButton;
 
     @FXML
-    private Button startWebcamButton;
-
-    @FXML
-    private Button captureButton;
+    private Button clearButton;
 
     @FXML
     private Label resultLabel;
@@ -47,20 +46,43 @@ public class ScanController {
     private final QRCodeService qrCodeService = new QRCodeService();
     private final PrescriptionService prescriptionService = new PrescriptionService();
 
-    private Webcam webcam;
-    private volatile boolean webcamRunning = false;
-    private Thread webcamThread;
-
     @FXML
     public void initialize() {
-        captureButton.setDisable(true);
         setupEventHandlers();
+        // Focus the scan field so the scanner input goes directly there
+        javafx.application.Platform.runLater(() -> scanInputField.requestFocus());
     }
 
     private void setupEventHandlers() {
         loadFileButton.setOnAction(event -> handleLoadFromFile());
-        startWebcamButton.setOnAction(event -> toggleWebcam());
-        captureButton.setOnAction(event -> handleCapture());
+        clearButton.setOnAction(event -> handleClear());
+
+        // The scanner sends text + Enter, which triggers onAction
+        scanInputField.setOnAction(event -> handleScanInput());
+    }
+
+    /**
+     * Handles text received from the barcode scanner.
+     * The scanner acts as a keyboard and sends an Enter at the end.
+     */
+    private void handleScanInput() {
+        String qrData = scanInputField.getText().trim();
+        scanInputField.clear();
+
+        if (qrData.isEmpty()) {
+            return;
+        }
+
+        // If it looks like raw QR data (starts with our prefix), process it directly
+        if (qrData.startsWith("MEDIQR")) {
+            processDecodedData(qrData);
+        } else {
+            resultLabel.setText("Format inconnu");
+            resultDetails.setText("Les données scannées ne correspondent pas à un QR Code MediQR.\n\nDonnées reçues : " + qrData);
+        }
+
+        // Refocus so the next scan goes directly into the field
+        scanInputField.requestFocus();
     }
 
     /**
@@ -88,114 +110,19 @@ public class ScanController {
             resultLabel.setText("Erreur de décodage");
             resultDetails.setText("Impossible de lire le QR code : " + ex.getMessage());
         }
+
+        scanInputField.requestFocus();
     }
 
     /**
-     * Toggles the webcam preview on or off.
+     * Clears the preview and result area.
      */
-    private void toggleWebcam() {
-        if (webcamRunning) {
-            stopWebcam();
-        } else {
-            startWebcam();
-        }
-    }
-
-    /**
-     * Starts the webcam and displays a live preview.
-     */
-    private void startWebcam() {
-        try {
-            webcam = Webcam.getDefault();
-            if (webcam == null) {
-                resultLabel.setText("Aucune webcam détectée");
-                resultDetails.setText("Vérifiez qu'une webcam est bien connectée à votre ordinateur.");
-                return;
-            }
-
-            webcam.setViewSize(WebcamResolution.VGA.getSize());
-            webcam.open();
-            webcamRunning = true;
-
-            Platform.runLater(() -> {
-                startWebcamButton.setText("Arrêter la webcam");
-                captureButton.setDisable(false);
-            });
-
-            webcamThread = new Thread(this::webcamLoop);
-            webcamThread.setDaemon(true);
-            webcamThread.start();
-
-            resultLabel.setText("Webcam active");
-            resultDetails.clear();
-        } catch (Exception e) {
-            resultLabel.setText("Erreur webcam");
-            resultDetails.setText("Impossible de démarrer la webcam : " + e.getMessage());
-        }
-    }
-
-    /**
-     * Loop that continuously grabs frames from the webcam.
-     */
-    private void webcamLoop() {
-        while (webcamRunning) {
-            try {
-                BufferedImage image = webcam.getImage();
-                if (image != null) {
-                    Platform.runLater(() ->
-                            previewImageView.setImage(SwingFXUtils.toFXImage(image, null))
-                    );
-                }
-                Thread.sleep(50);
-            } catch (InterruptedException ignored) {
-                Thread.currentThread().interrupt();
-                break;
-            }
-        }
-    }
-
-    /**
-     * Stops the webcam and cleans up resources.
-     */
-    private void stopWebcam() {
-        webcamRunning = false;
-        if (webcamThread != null) {
-            webcamThread.interrupt();
-        }
-        if (webcam != null) {
-            webcam.close();
-        }
-
-        Platform.runLater(() -> {
-            startWebcamButton.setText("Démarrer la webcam");
-            captureButton.setDisable(true);
-            previewImageView.setImage(null);
-        });
-    }
-
-    /**
-     * Captures the current webcam frame and attempts to decode a QR code.
-     */
-    private void handleCapture() {
-        if (webcam == null || !webcam.isOpen()) {
-            return;
-        }
-
-        BufferedImage image = webcam.getImage();
-        if (image == null) {
-            resultLabel.setText("Erreur capture");
-            resultDetails.setText("Impossible de capturer une image depuis la webcam.");
-            return;
-        }
-
-        try {
-            String qrData = qrCodeService.decodeQRCode(image);
-            processDecodedData(qrData);
-            stopWebcam();
-        } catch (Exception ex) {
-            resultLabel.setText("Aucun QR code détecté");
-            resultDetails.setText("L'image capturée ne contient pas de QR code lisible. Réessayez.");
-        }
+    private void handleClear() {
+        previewImageView.setImage(null);
+        resultLabel.setText("Aucun QR code scanné");
+        resultDetails.clear();
+        scanInputField.clear();
+        scanInputField.requestFocus();
     }
 
     /**
