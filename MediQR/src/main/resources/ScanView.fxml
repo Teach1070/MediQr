@@ -1,9 +1,59 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
 
-<AnchorPane xmlns="http://javafx.com/javafx"
+<AnchorPane prefHeight="520.0" prefWidth="720.0"
+            xmlns="http://javafx.com/javafx"
             xmlns:fx="http://javafx.com/fxml"
             fx:controller="com.medimanager.controller.ScanController">
+    <children>
+        <Label layoutX="24.0" layoutY="20.0" text="Scanner QR Code">
+            <font>
+                <Font name="System Bold" size="20.0" />
+            </font>
+        </Label>
 
+        <!-- Preview area -->
+        <ImageView fx:id="previewImageView"
+                   fitHeight="320.0" fitWidth="480.0"
+                   layoutX="24.0" layoutY="60.0"
+                   pickOnBounds="true" preserveRatio="true"
+                   style="-fx-background-color: #f0f0f0; -fx-border-color: #cccccc; -fx-border-width: 1;" />
+
+        <!-- Control buttons -->
+        <VBox layoutX="520.0" layoutY="60.0" prefWidth="176.0" spacing="12.0">
+            <Button fx:id="loadFileButton"
+                    prefHeight="40.0" prefWidth="176.0"
+                    text="Charger depuis un fichier" />
+            <Button fx:id="startWebcamButton"
+                    prefHeight="40.0" prefWidth="176.0"
+                    text="Démarrer la webcam" />
+            <Button fx:id="captureButton"
+                    prefHeight="40.0" prefWidth="176.0"
+                    text="Capturer &amp; Scanner" />
+        </VBox>
+
+        <!-- Result area -->
+        <Label layoutX="24.0" layoutY="400.0" text="Résultat :">
+            <font>
+                <Font name="System Bold" size="14.0" />
+            </font>
+        </Label>
+        <Label fx:id="resultLabel" layoutX="100.0" layoutY="400.0"
+               text="Aucun QR code scanné" textFill="#555555">
+            <font>
+                <Font size="14.0" />
+            </font>
+        </Label>
+
+        <TextArea fx:id="resultDetails"
+                  editable="false"
+                  layoutX="24.0" layoutY="430.0"
+                  prefHeight="70.0" prefWidth="672.0"
+                  wrapText="true"
+                  promptText="Les détails de la prescription apparaîtront ici..." />
+    </children>
 </AnchorPane>
