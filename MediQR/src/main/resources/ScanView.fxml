@@ -4,70 +4,101 @@
 <?import javafx.scene.image.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.text.*?>
+<?import javafx.geometry.Insets?>
 
-<AnchorPane prefHeight="520.0" prefWidth="720.0"
+<BorderPane prefHeight="700.0" prefWidth="900.0"
             xmlns="http://javafx.com/javafx"
             xmlns:fx="http://javafx.com/fxml"
             fx:controller="com.medimanager.controller.ScanController">
-    <children>
-        <Label layoutX="24.0" layoutY="20.0" text="Scanner QR Code">
-            <font>
-                <Font name="System Bold" size="20.0" />
-            </font>
-        </Label>
 
-        <!-- Scanner input (douchette sends text + Enter here) -->
-        <Label layoutX="24.0" layoutY="60.0" text="Saisie douchette :">
-            <font>
-                <Font name="System Bold" size="14.0" />
-            </font>
-        </Label>
-        <TextField fx:id="scanInputField"
-                   layoutX="160.0" layoutY="56.0"
-                   prefHeight="30.0" prefWidth="400.0"
-                   promptText="Scannez un QR code avec la douchette USB..." />
-        <Button fx:id="clearButton" layoutX="580.0" layoutY="56.0"
-                prefHeight="30.0" prefWidth="100.0" text="Effacer" />
+    <top>
+        <VBox spacing="12.0" style="-fx-padding: 20;">
+            <Label text="Scanner QR Code">
+                <font>
+                    <Font name="System Bold" size="24.0" />
+                </font>
+            </Label>
 
-        <!-- Preview area for file-loaded QR codes -->
-        <Label layoutX="24.0" layoutY="105.0" text="Aperçu image :">
-            <font>
-                <Font name="System Bold" size="14.0" />
-            </font>
-        </Label>
-        <ImageView fx:id="previewImageView"
-                   fitHeight="260.0" fitWidth="400.0"
-                   layoutX="24.0" layoutY="130.0"
-                   pickOnBounds="true" preserveRatio="true"
-                   style="-fx-background-color: #f0f0f0; -fx-border-color: #cccccc; -fx-border-width: 1;" />
+            <HBox spacing="10.0" alignment="CENTER_LEFT">
+                <TextField fx:id="scanInputField"
+                           prefHeight="32.0" prefWidth="420.0"
+                           promptText="Scannez un QR code avec la douchette USB..." />
+                <Button fx:id="loadFileButton" prefHeight="32.0" text="Charger depuis un fichier" />
+                <Button fx:id="clearButton" prefHeight="32.0" text="Effacer" />
+            </HBox>
 
-        <!-- Control buttons -->
-        <VBox layoutX="450.0" layoutY="130.0" prefWidth="220.0" spacing="12.0">
-            <Button fx:id="loadFileButton"
-                    prefHeight="40.0" prefWidth="220.0"
-                    text="Charger depuis un fichier" />
-            <Label text="La douchette envoie le texte scanné\ndans le champ de saisie ci-dessus."
-                   textFill="#666666" wrapText="true" />
+            <ImageView fx:id="previewImageView"
+                       fitHeight="120.0" fitWidth="160.0"
+                       pickOnBounds="true" preserveRatio="true" />
         </VBox>
+    </top>
 
-        <!-- Result area -->
-        <Label layoutX="24.0" layoutY="410.0" text="Résultat :">
-            <font>
-                <Font name="System Bold" size="14.0" />
-            </font>
-        </Label>
-        <Label fx:id="resultLabel" layoutX="100.0" layoutY="410.0"
-               text="Aucun QR code scanné" textFill="#555555">
-            <font>
-                <Font size="14.0" />
-            </font>
-        </Label>
+    <center>
+        <VBox fx:id="resultContainer" spacing="15.0" style="-fx-padding: 0 20 20 20;">
 
-        <TextArea fx:id="resultDetails"
-                  editable="false"
-                  layoutX="24.0" layoutY="440.0"
-                  prefHeight="60.0" prefWidth="672.0"
-                  wrapText="true"
-                  promptText="Les détails de la prescription apparaîtront ici..." />
-    </children>
-</AnchorPane>
+            <!-- Prescription header -->
+            <HBox spacing="20.0" alignment="CENTER_LEFT"
+                  style="-fx-padding: 12; -fx-background-color: #e3f2fd; -fx-background-radius: 6;">
+                <VBox spacing="4.0">
+                    <Label text="Numéro de prescription" style="-fx-text-fill: #555;" />
+                    <Label fx:id="prescriptionNumberLabel" style="-fx-font-size: 16; -fx-font-weight: bold;" />
+                </VBox>
+                <Region HBox.hgrow="ALWAYS" />
+                <VBox spacing="4.0" alignment="CENTER_RIGHT">
+                    <Label text="Émise le" style="-fx-text-fill: #555;" />
+                    <Label fx:id="issueDateLabel" />
+                </VBox>
+                <VBox spacing="4.0" alignment="CENTER_RIGHT">
+                    <Label text="Expire le" style="-fx-text-fill: #555;" />
+                    <Label fx:id="expirationDateLabel" />
+                </VBox>
+                <VBox spacing="4.0" alignment="CENTER_RIGHT">
+                    <Label text="Statut" style="-fx-text-fill: #555;" />
+                    <Label fx:id="prescriptionStatusLabel" />
+                </VBox>
+            </HBox>
+
+            <!-- Patient & Doctor -->
+            <HBox spacing="15.0">
+                <VBox spacing="6.0" HBox.hgrow="ALWAYS"
+                      style="-fx-padding: 12; -fx-background-color: #e8f5e9; -fx-background-radius: 6;">
+                    <Label text="👤 Patient" style="-fx-font-weight: bold; -fx-font-size: 14;" />
+                    <Label fx:id="patientNameLabel" style="-fx-font-size: 13;" />
+                    <Label fx:id="patientSsnLabel" style="-fx-text-fill: #555;" />
+                    <Label fx:id="patientBirthDateLabel" style="-fx-text-fill: #555;" />
+                </VBox>
+
+                <VBox spacing="6.0" HBox.hgrow="ALWAYS"
+                      style="-fx-padding: 12; -fx-background-color: #fff3e0; -fx-background-radius: 6;">
+                    <Label text="🩺 Médecin" style="-fx-font-weight: bold; -fx-font-size: 14;" />
+                    <Label fx:id="doctorNameLabel" style="-fx-font-size: 13;" />
+                    <Label fx:id="doctorRppsLabel" style="-fx-text-fill: #555;" />
+                    <Label fx:id="doctorSpecialtyLabel" style="-fx-text-fill: #555;" />
+                </VBox>
+            </HBox>
+
+            <!-- Medicines table -->
+            <VBox spacing="8.0" VBox.vgrow="ALWAYS">
+                <Label text="💊 Médicaments prescrits" style="-fx-font-weight: bold; -fx-font-size: 14;" />
+                <TableView fx:id="medicinesTableView" prefHeight="220.0" VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="medicineNameColumn" text="Médicament" prefWidth="160.0" />
+                        <TableColumn fx:id="dosageColumn" text="Posologie" prefWidth="180.0" />
+                        <TableColumn fx:id="frequencyColumn" text="Fréquence" prefWidth="120.0" />
+                        <TableColumn fx:id="durationColumn" text="Durée" prefWidth="100.0" />
+                        <TableColumn fx:id="prescribedColumn" text="Qté prescrite" prefWidth="100.0" />
+                        <TableColumn fx:id="remainingColumn" text="Qté restante" prefWidth="100.0" />
+                    </columns>
+                    <placeholder>
+                        <Label text="Aucun médicament prescrit" />
+                    </placeholder>
+                </TableView>
+            </VBox>
+
+            <!-- Global comment -->
+            <Label fx:id="globalCommentLabel" wrapText="true"
+                   style="-fx-padding: 8; -fx-background-color: #fffde7; -fx-background-radius: 4;"
+                   textFill="#555555" />
+        </VBox>
+    </center>
+</BorderPane>
