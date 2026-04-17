@@ -9,6 +9,7 @@ import com.medimanager.service.DoctorService;
 import com.medimanager.service.MedicineService;
 import com.medimanager.service.PatientService;
 import com.medimanager.service.PrescriptionService;
+import com.medimanager.service.QRCodeService;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
@@ -17,6 +18,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
@@ -69,6 +71,7 @@ public class PrescriptionFormController {
     private final DoctorService doctorService = new DoctorService();
     private final MedicineService medicineService = new MedicineService();
     private final PrescriptionService prescriptionService = new PrescriptionService();
+    private final QRCodeService qrCodeService = new QRCodeService();
 
     private final List<MedicineRow> medicineRows = new ArrayList<>();
 
@@ -312,11 +315,63 @@ public class PrescriptionFormController {
     }
 
     private void showSuccessAlert(Prescription createdPrescription) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Prescription créée");
-        alert.setHeaderText("Prescription enregistrée");
-        alert.setContentText("Numéro : " + createdPrescription.getNumber());
-        alert.showAndWait();
+        javafx.scene.image.Image qrImage = generateQrCodeImage(createdPrescription);
+
+        javafx.scene.image.ImageView imageView = new javafx.scene.image.ImageView(qrImage);
+        imageView.setFitWidth(250);
+        imageView.setFitHeight(250);
+        imageView.setPreserveRatio(true);
+
+        javafx.scene.control.Button saveButton = new javafx.scene.control.Button("Sauvegarder l'image QR");
+        javafx.scene.control.Label numberLabel = new javafx.scene.control.Label("Numéro : " + createdPrescription.getNumber());
+        numberLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14;");
+
+        VBox content = new VBox(15,
+                new javafx.scene.control.Label("Prescription créée avec succès !"),
+                numberLabel,
+                imageView,
+                saveButton
+        );
+        content.setAlignment(javafx.geometry.Pos.CENTER);
+        content.setStyle("-fx-padding: 20;");
+
+        Dialog<javafx.scene.control.ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Prescription créée");
+        dialog.setHeaderText("Prescription et QR Code générés");
+        dialog.getDialogPane().setContent(content);
+        dialog.getDialogPane().getButtonTypes().addAll(javafx.scene.control.ButtonType.OK);
+
+        saveButton.setOnAction(event -> {
+            javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+            chooser.setTitle("Sauvegarder le QR Code");
+            chooser.setInitialFileName("QR-" + createdPrescription.getNumber() + ".png");
+            chooser.getExtensionFilters().add(
+                    new javafx.stage.FileChooser.ExtensionFilter("PNG", "*.png")
+            );
+            java.io.File file = chooser.showSaveDialog(dialog.getDialogPane().getScene().getWindow());
+            if (file != null) {
+                try {
+                    qrCodeService.saveQRCodeToFile(createdPrescription, file);
+                    new Alert(Alert.AlertType.INFORMATION, "Image sauvegardée !").showAndWait();
+                } catch (Exception e) {
+                    new Alert(Alert.AlertType.ERROR, "Erreur : " + e.getMessage()).showAndWait();
+                }
+            }
+        });
+
+        dialog.showAndWait();
+    }
+
+    private javafx.scene.image.Image generateQrCodeImage(Prescription prescription) {
+        try {
+            java.awt.image.BufferedImage bufferedImage = qrCodeService.generateQRCodeImage(prescription);
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(bufferedImage, "png", out);
+            java.io.ByteArrayInputStream in = new java.io.ByteArrayInputStream(out.toByteArray());
+            return new javafx.scene.image.Image(in);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to generate QR code image", e);
+        }
     }
 
     private void showErrorAlert(String title, String message) {

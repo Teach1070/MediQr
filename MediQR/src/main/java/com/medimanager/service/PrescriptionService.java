@@ -67,6 +67,10 @@ public class PrescriptionService {
             connection.setAutoCommit(false);
 
             preparePrescriptionForCreation(prescription);
+
+            QRCodeService qrCodeService = new QRCodeService();
+            prescription.setQrCodeData(qrCodeService.generateQRCodeData(prescription));
+
             Prescription savedPrescription = prescriptionRepository.save(prescription);
 
             for (PrescriptionItem item : items) {
