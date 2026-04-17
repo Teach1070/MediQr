@@ -15,12 +15,12 @@ Sans ça, Elias ne peut pas créer de prescriptions !
 
 1. **PatientRepository** (accès BDD) ✅ **TERMINÉ**
 2. **PatientService** (logique métier) ✅ **TERMINÉ**
-3. **PatientController + UI** (CRUD basique) ⏳ **À FAIRE**
+3. **PatientController + UI** (CRUD basique) ✅ **TERMINÉ**
 
 ### PRIORITÉ 2 : IMPORTANT 🟡
 Fonctionnalités essentielles pour l'application
 
-4. **Formulaire Patient** (UI complète) ⏳ **À FAIRE**
+4. **Formulaire Patient** (UI complète) ✅ **TERMINÉ**
 5. **Consultation Patient** (UI fiche détaillée) ⏳ **À FAIRE**
 6. **QRCodeService** (génération) ⏳ **À FAIRE**
 
