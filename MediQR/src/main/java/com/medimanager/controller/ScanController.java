@@ -20,6 +20,8 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
@@ -117,11 +119,25 @@ public class ScanController {
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final DateTimeFormatter BIRTH_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
+    /**
+     * Buffer used to accumulate keystrokes from the USB handheld scanner.
+     * The scanner acts as a keyboard and sends characters in a rapid burst.
+     */
+    private final StringBuilder scanBuffer = new StringBuilder();
+    private long lastKeyTime = 0;
+    /**
+     * If more than this many milliseconds elapse between two keystrokes,
+     * the buffer is reset.  A USB scanner usually sends characters with
+     * &lt; 30 ms intervals, while a human types much slower.
+     */
+    private static final long SCAN_TIMEOUT_MS = 80;
+
     @FXML
     public void initialize() {
         setupTableColumns();
         medicinesTableView.setItems(medicineRows);
         setupEventHandlers();
+        installGlobalScanListener();
         javafx.application.Platform.runLater(() -> scanInputField.requestFocus());
     }
 
@@ -146,10 +162,91 @@ public class ScanController {
         scanInputField.setOnAction(event -> handleScanInput());
     }
 
+    /**
+     * Installs a global key listener on the scene so that the USB scanner
+     * can inject data without the user having to click inside the text field.
+     *
+     * <p>The scanner emulates a keyboard and typically ends the barcode with
+     * an {@code Enter}.  We accumulate every printable character in a buffer
+     * and flush it as soon as Enter is released.</p>
+     */
+    private void installGlobalScanListener() {
+        javafx.application.Platform.runLater(() -> {
+            if (scanInputField.getScene() == null) {
+                // If the scene is not ready yet, try again on the next pulse.
+                scanInputField.sceneProperty().addListener((obs, oldScene, newScene) -> {
+                    if (newScene != null) {
+                        attachSceneFilter(newScene);
+                    }
+                });
+            } else {
+                attachSceneFilter(scanInputField.getScene());
+            }
+        });
+    }
+
+    private void attachSceneFilter(javafx.scene.Scene scene) {
+        scene.addEventFilter(KeyEvent.KEY_TYPED, event -> {
+            String character = event.getCharacter();
+            if (character == null || character.isEmpty()) {
+                return;
+            }
+
+            long now = System.currentTimeMillis();
+            if (now - lastKeyTime > SCAN_TIMEOUT_MS && scanBuffer.length() > 0) {
+                // Too slow for a scanner burst – human typing, reset buffer.
+                scanBuffer.setLength(0);
+            }
+            lastKeyTime = now;
+
+            // Only accumulate printable characters (ignore Tab, Escape, arrows, etc.)
+            if (!Character.isISOControl(character.charAt(0))) {
+                scanBuffer.append(character);
+                // Update the text field so the user sees what is being scanned
+                scanInputField.setText(scanBuffer.toString());
+                scanInputField.positionCaret(scanBuffer.length());
+            }
+        });
+
+        scene.addEventFilter(KeyEvent.KEY_RELEASED, event -> {
+            if (event.getCode() != KeyCode.ENTER) {
+                return;
+            }
+
+            long now = System.currentTimeMillis();
+            boolean wasScanBurst = (now - lastKeyTime <= SCAN_TIMEOUT_MS) || scanBuffer.length() > 0;
+
+            if (wasScanBurst && scanBuffer.length() > 0) {
+                String scanned = scanBuffer.toString().trim();
+                scanBuffer.setLength(0);
+                if (!scanned.isEmpty()) {
+                    scanInputField.setText(scanned);
+                    processScan(scanned);
+                }
+            } else {
+                // Enter pressed manually inside the text field – let the normal handler deal with it.
+                // In that case we read directly from the field.
+                String manualText = scanInputField.getText().trim();
+                if (!manualText.isEmpty()) {
+                    processScan(manualText);
+                    scanInputField.clear();
+                }
+            }
+        });
+    }
+
     private void handleScanInput() {
         String qrData = scanInputField.getText().trim();
         scanInputField.clear();
+        if (!qrData.isEmpty()) {
+            processScan(qrData);
+        }
+    }
 
+    /**
+     * Central entry-point for any scanned or manually-entered QR data.
+     */
+    private void processScan(String qrData) {
         if (qrData.isEmpty()) {
             return;
         }
@@ -160,7 +257,8 @@ public class ScanController {
             showError("Format inconnu", "Les données scannées ne correspondent pas à un QR Code MediQR.\nDonnées reçues : " + qrData);
         }
 
-        scanInputField.requestFocus();
+        scanInputField.clear();
+        javafx.application.Platform.runLater(() -> scanInputField.requestFocus());
     }
 
     private void handleLoadFromFile() {
