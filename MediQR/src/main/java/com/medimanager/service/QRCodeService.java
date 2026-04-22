@@ -125,6 +125,7 @@ public class QRCodeService {
      * @return the matching prescription, or null if not found
      */
     public Prescription parseAndFindPrescription(String qrData) {
+        qrData = normalizeScannedData(qrData);
         if (qrData == null || !qrData.startsWith(APP_PREFIX)) {
             throw new IllegalArgumentException("Invalid QR code data format");
         }
@@ -133,6 +134,33 @@ public class QRCodeService {
             throw new IllegalArgumentException("Invalid QR code data format");
         }
         String prescriptionNumber = parts[1];
-        return prescriptionService.getPrescriptionByNumber(prescriptionNumber);
+        Prescription prescription = prescriptionService.getPrescriptionByNumber(prescriptionNumber);
+        if (prescription != null) {
+            return prescription;
+        }
+        return prescriptionService.getPrescriptionByQrCodeData(qrData);
+    }
+
+    /**
+     * Normalizes scanner keyboard-layout artifacts before parsing the QR payload.
+     * Some USB scanners emulate a keyboard and may transform characters like
+     * '|' into '^' and '-' into '§' depending on the host layout.
+     *
+     * @param qrData raw text received from the scanner
+     * @return normalized payload suitable for parsing
+     */
+    public String normalizeScannedData(String qrData) {
+        if (qrData == null) {
+            return null;
+        }
+
+        String normalized = qrData.trim();
+        if (!normalized.startsWith(APP_PREFIX)) {
+            return normalized;
+        }
+
+        return normalized
+                .replace('^', '|')
+                .replace('§', '-');
     }
 }

@@ -124,6 +124,20 @@ public class PrescriptionService {
     }
 
     /**
+     * Returns one prescription by the exact QR payload stored in database.
+     *
+     * @param qrCodeData QR payload
+     * @return matching prescription or null
+     */
+    public Prescription getPrescriptionByQrCodeData(String qrCodeData) {
+        try {
+            return prescriptionRepository.findByQrCodeData(qrCodeData);
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to find prescription by QR code data", e);
+        }
+    }
+
+    /**
      * Returns all medicine lines linked to one prescription.
      *
      * @param prescriptionId prescription identifier

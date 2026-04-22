@@ -248,7 +248,9 @@ public class ScanController {
      * Central entry-point for any scanned or manually-entered QR data.
      */
     private void processScan(String qrData) {
-        if (qrData.isEmpty()) {
+        qrData = qrCodeService.normalizeScannedData(qrData);
+
+        if (qrData == null || qrData.isEmpty()) {
             return;
         }
 

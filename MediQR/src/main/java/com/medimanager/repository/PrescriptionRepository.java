@@ -99,6 +99,29 @@ public class PrescriptionRepository {
     }
 
     /**
+     * Finds a prescription by its stored QR payload.
+     *
+     * @param qrCodeData raw QR payload
+     * @return matching prescription or null
+     * @throws SQLException if the query fails
+     */
+    public Prescription findByQrCodeData(String qrCodeData) throws SQLException {
+        String sql = "SELECT * FROM prescription WHERE qr_code_data = ?";
+
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+            stmt.setString(1, qrCodeData);
+
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return mapResultSetToPrescription(rs);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Finds all prescriptions created for a patient.
      *
      * @param patientSsn patient social security number
