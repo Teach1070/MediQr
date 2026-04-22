@@ -21,6 +21,7 @@ class   PrescriptionItemRepositoryTest {
 
     @BeforeEach
     void setUp() {
+        DatabaseConnection.setTestDatabasePath("data/mediqr_test.db");
         DatabaseInitializer.resetDatabase();
         prescriptionRepository = new PrescriptionRepository();
         itemRepository = new PrescriptionItemRepository();

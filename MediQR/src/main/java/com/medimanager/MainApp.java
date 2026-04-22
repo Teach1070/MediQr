@@ -22,6 +22,15 @@ public class MainApp extends Application {
         DatabaseInitializer.initializeDatabase();
         System.out.println("Database path: " + java.nio.file.Paths.get("data/mediqr.db").toAbsolutePath());
 
+        // Ensure database connection is closed on shutdown
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            try {
+                com.medimanager.repository.DatabaseConnection.getInstance().closeConnection();
+            } catch (Exception e) {
+                System.err.println("Error closing database: " + e.getMessage());
+            }
+        }));
+
         // Load the patient list view
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/PatientView.fxml"));
         Parent root = loader.load();

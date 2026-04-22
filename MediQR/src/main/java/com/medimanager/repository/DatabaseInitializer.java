@@ -26,13 +26,16 @@ public class DatabaseInitializer {
      * @return true if tables exist, false otherwise
      */
     public static boolean isDatabaseInitialized() {
-        try (Connection conn = DatabaseConnection.getInstance().getConnection();
-             Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery(
-                 "SELECT name FROM sqlite_master WHERE type='table' AND name='patient'")) {
-            
-            return rs.next();
-            
+        try {
+            Connection conn = DatabaseConnection.getInstance().getConnection();
+            if (conn.isClosed()) {
+                return false;
+            }
+            try (Statement stmt = conn.createStatement();
+                 ResultSet rs = stmt.executeQuery(
+                     "SELECT name FROM sqlite_master WHERE type='table' AND name='patient'")) {
+                return rs.next();
+            }
         } catch (SQLException e) {
             System.err.println("Error checking database status: " + e.getMessage());
             return false;

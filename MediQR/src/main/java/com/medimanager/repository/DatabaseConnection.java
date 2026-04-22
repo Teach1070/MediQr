@@ -173,11 +173,26 @@ public class DatabaseConnection {
     /**
      * Returns the path to the database file.
      * Useful for showing user where data is stored.
-     * 
+     *
      * @return path to the database file
      */
     public static String getDatabasePath() {
         return DB_PATH;
+    }
+
+    /**
+     * Sets a test database path and forces the singleton to be recreated.
+     * Should only be used in tests to avoid destroying the main database.
+     *
+     * @param path path to the test database file
+     */
+    public static void setTestDatabasePath(String path) {
+        DB_PATH = path;
+        DB_URL = "jdbc:sqlite:" + DB_PATH;
+        if (instance != null) {
+            instance.closeConnection();
+            instance = null;
+        }
     }
     
     /**

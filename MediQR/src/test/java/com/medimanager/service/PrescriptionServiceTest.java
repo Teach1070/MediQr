@@ -3,6 +3,7 @@ package com.medimanager.service;
 import com.medimanager.model.Prescription;
 import com.medimanager.model.PrescriptionItem;
 import com.medimanager.model.PrescriptionStatus;
+import com.medimanager.repository.DatabaseConnection;
 import com.medimanager.repository.DatabaseInitializer;
 import com.medimanager.repository.PrescriptionItemRepository;
 import com.medimanager.repository.PrescriptionRepository;
@@ -28,6 +29,7 @@ class PrescriptionServiceTest {
 
     @BeforeEach
     void setUp() {
+        DatabaseConnection.setTestDatabasePath("data/mediqr_test.db");
         DatabaseInitializer.resetDatabase();
         service = new PrescriptionService();
         prescriptionRepository = new PrescriptionRepository();
