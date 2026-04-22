@@ -11,6 +11,7 @@ import com.medimanager.service.PatientService;
 import com.medimanager.service.PrescriptionService;
 import com.medimanager.service.QRCodeService;
 import javafx.collections.FXCollections;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
@@ -79,14 +80,14 @@ public class PrescriptionFormController {
     private Prescription createdPrescription;
     private String preferredDoctorRpps;
     private String preferredPatientSsn;
+    private List<Medicine> cachedMedicines = List.of();
 
     @FXML
     public void initialize() {
         configureComboBoxes();
         configureDates();
         configureButtons();
-        loadReferenceData();
-        addMedicineRow();
+        loadReferenceDataAsync();
 
         Node saveButton = dialogPane.lookupButton(saveButtonType);
         saveButton.addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
@@ -164,22 +165,42 @@ public class PrescriptionFormController {
         addMedicineLineButton.setOnAction(event -> addMedicineRow());
     }
 
-    private void loadReferenceData() {
-        List<Patient> patients = patientService.getAllPatients();
-        patientComboBox.setItems(FXCollections.observableArrayList(patients));
+    private void loadReferenceDataAsync() {
+        Task<ReferenceData> task = new Task<>() {
+            @Override
+            protected ReferenceData call() throws Exception {
+                List<Patient> patients = patientService.getAllPatients();
+                List<Doctor> doctors = doctorService.getActiveDoctors();
+                List<Medicine> medicines = medicineService.getActiveMedicines();
+                return new ReferenceData(patients, doctors, medicines);
+            }
+        };
 
-        List<Doctor> doctors = doctorService.getActiveDoctors();
-        doctorComboBox.setItems(FXCollections.observableArrayList(doctors));
+        task.setOnSucceeded(event -> {
+            ReferenceData data = task.getValue();
+            cachedMedicines = data.medicines();
+            patientComboBox.setItems(FXCollections.observableArrayList(data.patients()));
+            doctorComboBox.setItems(FXCollections.observableArrayList(data.doctors()));
+            selectPreferredPatient();
+            selectPreferredDoctor();
+            if (patientComboBox.getValue() == null && !data.patients().isEmpty()) {
+                patientComboBox.getSelectionModel().selectFirst();
+            }
+            if (doctorComboBox.getValue() == null && !data.doctors().isEmpty()) {
+                doctorComboBox.getSelectionModel().selectFirst();
+            }
+            addMedicineRow();
+        });
 
-        selectPreferredPatient();
-        selectPreferredDoctor();
+        task.setOnFailed(event -> {
+            showErrorAlert("Erreur de chargement",
+                    "Impossible de charger les données : " + task.getException().getMessage());
+        });
 
-        if (patientComboBox.getValue() == null && !patients.isEmpty()) {
-            patientComboBox.getSelectionModel().selectFirst();
-        }
-        if (doctorComboBox.getValue() == null && !doctors.isEmpty()) {
-            doctorComboBox.getSelectionModel().selectFirst();
-        }
+        new Thread(task).start();
+    }
+
+    private record ReferenceData(List<Patient> patients, List<Doctor> doctors, List<Medicine> medicines) {
     }
 
     private void selectPreferredDoctor() {
@@ -203,7 +224,7 @@ public class PrescriptionFormController {
     }
 
     private void addMedicineRow() {
-        MedicineRow medicineRow = new MedicineRow();
+        MedicineRow medicineRow = new MedicineRow(cachedMedicines);
         medicineRows.add(medicineRow);
         medicationRowsContainer.getChildren().add(medicineRow.root());
     }
@@ -392,8 +413,8 @@ public class PrescriptionFormController {
         private final TextField commentField = new TextField();
         private final Button removeButton = new Button("Supprimer");
 
-        private MedicineRow() {
-            medicineComboBox.setItems(FXCollections.observableArrayList(medicineService.getActiveMedicines()));
+        private MedicineRow(List<Medicine> medicines) {
+            medicineComboBox.setItems(FXCollections.observableArrayList(medicines));
             medicineComboBox.setPromptText("Médicament");
             medicineComboBox.setPrefWidth(190);
             medicineComboBox.setMaxWidth(Double.MAX_VALUE);

@@ -13,6 +13,7 @@ import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -252,7 +253,7 @@ public class ScanController {
         }
 
         if (qrData.startsWith("MEDIQR")) {
-            processDecodedData(qrData);
+            processDecodedDataAsync(qrData);
         } else {
             showError("Format inconnu", "Les données scannées ne correspondent pas à un QR Code MediQR.\nDonnées reçues : " + qrData);
         }
@@ -278,7 +279,7 @@ public class ScanController {
             previewImageView.setImage(image);
 
             String qrData = qrCodeService.decodeQRCode(file);
-            processDecodedData(qrData);
+            processDecodedDataAsync(qrData);
         } catch (Exception ex) {
             showError("Erreur de décodage", "Impossible de lire le QR code : " + ex.getMessage());
         }
@@ -294,70 +295,112 @@ public class ScanController {
         scanInputField.requestFocus();
     }
 
-    private void processDecodedData(String qrData) {
-        try {
-            Prescription prescription = qrCodeService.parseAndFindPrescription(qrData);
-            if (prescription == null) {
-                showError("Prescription non trouvée", "QR Code lu : " + qrData + "\n\nAucune prescription correspondante n'existe en base de données.");
-                return;
+    private void processDecodedDataAsync(String qrData) {
+        scanInputField.setDisable(true);
+
+        Task<Prescription> task = new Task<>() {
+            @Override
+            protected Prescription call() throws Exception {
+                return qrCodeService.parseAndFindPrescription(qrData);
             }
-            displayPrescription(prescription);
-        } catch (Exception e) {
-            showError("Erreur", "Données lues : " + qrData + "\n\n" + e.getMessage());
-        }
+        };
+
+        task.setOnSucceeded(event -> {
+            scanInputField.setDisable(false);
+            Prescription prescription = task.getValue();
+            if (prescription == null) {
+                showError("Prescription non trouvée",
+                        "QR Code lu : " + qrData + "\n\nAucune prescription correspondante n'existe en base de données.");
+            } else {
+                displayPrescriptionAsync(prescription);
+            }
+            scanInputField.requestFocus();
+        });
+
+        task.setOnFailed(event -> {
+            scanInputField.setDisable(false);
+            showError("Erreur", "Données lues : " + qrData + "\n\n" + task.getException().getMessage());
+            scanInputField.requestFocus();
+        });
+
+        new Thread(task).start();
     }
 
-    private void displayPrescription(Prescription prescription) {
-        resultContainer.setVisible(true);
-
-        // Prescription header
-        prescriptionNumberLabel.setText(prescription.getNumber());
-        issueDateLabel.setText(prescription.getIssueDate() != null ? prescription.getIssueDate().format(DATE_FORMATTER) : "-");
-        expirationDateLabel.setText(prescription.getExpirationDate() != null ? prescription.getExpirationDate().format(DATE_FORMATTER) : "-");
-        prescriptionStatusLabel.setText(formatStatus(prescription.getStatus().name()));
-        prescriptionStatusLabel.setStyle(getStatusStyle(prescription.getStatus().name()));
-        globalCommentLabel.setText(prescription.getGlobalComment() != null ? prescription.getGlobalComment() : "");
-        globalCommentLabel.setVisible(prescription.getGlobalComment() != null && !prescription.getGlobalComment().isBlank());
-
-        // Patient
-        Patient patient = patientService.getPatientBySSN(prescription.getPatientSsn());
-        if (patient != null) {
-            patientNameLabel.setText(patient.getFullName());
-            patientSsnLabel.setText("SSN : " + patient.getSocialSecurityNumber());
-            patientBirthDateLabel.setText("Né(e) le : " + (patient.getBirthDate() != null ? patient.getBirthDate().format(BIRTH_FORMATTER) : "-"));
-        } else {
-            patientNameLabel.setText("Patient inconnu");
-            patientSsnLabel.setText("SSN : " + prescription.getPatientSsn());
-            patientBirthDateLabel.setText("");
-        }
-
-        // Doctor
-        Doctor doctor = doctorService.getDoctorByRpps(prescription.getDoctorRpps());
-        if (doctor != null) {
-            doctorNameLabel.setText("Dr. " + doctor.getFirstName() + " " + doctor.getLastName());
-            doctorRppsLabel.setText("RPPS : " + doctor.getRpps());
-            doctorSpecialtyLabel.setText(doctor.getSpecialty() != null ? doctor.getSpecialty() : "");
-        } else {
-            doctorNameLabel.setText("Médecin inconnu");
-            doctorRppsLabel.setText("RPPS : " + prescription.getDoctorRpps());
-            doctorSpecialtyLabel.setText("");
-        }
-
-        // Medicines
+    private void displayPrescriptionAsync(Prescription prescription) {
+        resultContainer.setVisible(false);
         medicineRows.clear();
-        var items = prescriptionService.getPrescriptionItems(prescription.getId());
-        for (PrescriptionItem item : items) {
-            var medicine = medicineService.getMedicineById(item.getMedicineId());
-            String medicineName = medicine != null ? medicine.getName() : "Médicament #" + item.getMedicineId();
-            medicineRows.add(new MedicineRow(
-                    medicineName,
-                    item.getDosageInstructions(),
-                    item.getFrequency(),
-                    item.getDuration(),
-                    item.getPrescribedQuantity(),
-                    item.getRemainingQuantity()
-            ));
-        }
+
+        Task<DisplayData> task = new Task<>() {
+            @Override
+            protected DisplayData call() throws Exception {
+                Patient patient = patientService.getPatientBySSN(prescription.getPatientSsn());
+                Doctor doctor = doctorService.getDoctorByRpps(prescription.getDoctorRpps());
+
+                ObservableList<MedicineRow> rows = FXCollections.observableArrayList();
+                var items = prescriptionService.getPrescriptionItems(prescription.getId());
+                for (PrescriptionItem item : items) {
+                    var medicine = medicineService.getMedicineById(item.getMedicineId());
+                    String medicineName = medicine != null ? medicine.getName() : "Médicament #" + item.getMedicineId();
+                    rows.add(new MedicineRow(
+                            medicineName,
+                            item.getDosageInstructions(),
+                            item.getFrequency(),
+                            item.getDuration(),
+                            item.getPrescribedQuantity(),
+                            item.getRemainingQuantity()
+                    ));
+                }
+                return new DisplayData(patient, doctor, rows);
+            }
+        };
+
+        task.setOnSucceeded(event -> {
+            DisplayData data = task.getValue();
+            resultContainer.setVisible(true);
+
+            // Prescription header
+            prescriptionNumberLabel.setText(prescription.getNumber());
+            issueDateLabel.setText(prescription.getIssueDate() != null ? prescription.getIssueDate().format(DATE_FORMATTER) : "-");
+            expirationDateLabel.setText(prescription.getExpirationDate() != null ? prescription.getExpirationDate().format(DATE_FORMATTER) : "-");
+            prescriptionStatusLabel.setText(formatStatus(prescription.getStatus().name()));
+            prescriptionStatusLabel.setStyle(getStatusStyle(prescription.getStatus().name()));
+            globalCommentLabel.setText(prescription.getGlobalComment() != null ? prescription.getGlobalComment() : "");
+            globalCommentLabel.setVisible(prescription.getGlobalComment() != null && !prescription.getGlobalComment().isBlank());
+
+            // Patient
+            if (data.patient() != null) {
+                patientNameLabel.setText(data.patient().getFullName());
+                patientSsnLabel.setText("SSN : " + data.patient().getSocialSecurityNumber());
+                patientBirthDateLabel.setText("Né(e) le : " + (data.patient().getBirthDate() != null ? data.patient().getBirthDate().format(BIRTH_FORMATTER) : "-"));
+            } else {
+                patientNameLabel.setText("Patient inconnu");
+                patientSsnLabel.setText("SSN : " + prescription.getPatientSsn());
+                patientBirthDateLabel.setText("");
+            }
+
+            // Doctor
+            if (data.doctor() != null) {
+                doctorNameLabel.setText("Dr. " + data.doctor().getFirstName() + " " + data.doctor().getLastName());
+                doctorRppsLabel.setText("RPPS : " + data.doctor().getRpps());
+                doctorSpecialtyLabel.setText(data.doctor().getSpecialty() != null ? data.doctor().getSpecialty() : "");
+            } else {
+                doctorNameLabel.setText("Médecin inconnu");
+                doctorRppsLabel.setText("RPPS : " + prescription.getDoctorRpps());
+                doctorSpecialtyLabel.setText("");
+            }
+
+            // Medicines
+            medicineRows.setAll(data.rows());
+        });
+
+        task.setOnFailed(event -> {
+            showError("Erreur", "Impossible d'afficher la prescription : " + task.getException().getMessage());
+        });
+
+        new Thread(task).start();
+    }
+
+    private record DisplayData(Patient patient, Doctor doctor, ObservableList<MedicineRow> rows) {
     }
 
     private String formatStatus(String status) {

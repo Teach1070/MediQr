@@ -12,6 +12,7 @@ import com.medimanager.service.PrescriptionService;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.print.PrinterJob;
 import javafx.scene.control.Alert;
@@ -117,8 +118,20 @@ public class PrescriptionDetailsController {
     }
 
     public void setPrescriptionNumber(String prescriptionNumber) {
-        this.prescription = prescriptionNumber == null ? null : prescriptionService.getPrescriptionByNumber(prescriptionNumber);
-        refreshView();
+        if (prescriptionNumber == null) {
+            setPrescription(null);
+            return;
+        }
+        Task<Prescription> task = new Task<>() {
+            @Override
+            protected Prescription call() throws Exception {
+                return prescriptionService.getPrescriptionByNumber(prescriptionNumber);
+            }
+        };
+        task.setOnSucceeded(event -> setPrescription(task.getValue()));
+        task.setOnFailed(event -> showError("Erreur",
+                "Impossible de charger la prescription : " + task.getException().getMessage()));
+        new Thread(task).start();
     }
 
     @FXML
@@ -174,8 +187,35 @@ public class PrescriptionDetailsController {
             return;
         }
 
-        List<Prescription> history = prescriptionService.getPatientHistory(prescription.getPatientSsn());
+        Dialog<Void> loadingDialog = new Dialog<>();
+        loadingDialog.setTitle("Chargement...");
+        loadingDialog.getDialogPane().setContent(new Label("Chargement de l'historique..."));
+        loadingDialog.getDialogPane().getButtonTypes().add(javafx.scene.control.ButtonType.CANCEL);
+        loadingDialog.show();
 
+        Task<List<Prescription>> task = new Task<>() {
+            @Override
+            protected List<Prescription> call() throws Exception {
+                return prescriptionService.getPatientHistory(prescription.getPatientSsn());
+            }
+        };
+
+        task.setOnSucceeded(event -> {
+            loadingDialog.close();
+            List<Prescription> history = task.getValue();
+            showPatientHistoryDialog(history);
+        });
+
+        task.setOnFailed(event -> {
+            loadingDialog.close();
+            showError("Erreur",
+                    "Impossible de charger l'historique : " + task.getException().getMessage());
+        });
+
+        new Thread(task).start();
+    }
+
+    private void showPatientHistoryDialog(List<Prescription> history) {
         TableView<Prescription> historyTable = new TableView<>();
         TableColumn<Prescription, String> numberColumn = new TableColumn<>("Numéro");
         numberColumn.setCellValueFactory(cellData ->
@@ -246,29 +286,51 @@ public class PrescriptionDetailsController {
             return;
         }
 
-        patient = patientService.getPatientBySSN(prescription.getPatientSsn());
-        doctor = doctorService.getDoctorByRpps(prescription.getDoctorRpps());
+        Task<PrescriptionDisplayData> task = new Task<>() {
+            @Override
+            protected PrescriptionDisplayData call() throws Exception {
+                Patient p = patientService.getPatientBySSN(prescription.getPatientSsn());
+                Doctor d = doctorService.getDoctorByRpps(prescription.getDoctorRpps());
+                List<PrescriptionItemRow> rows = prescription.getId() == null
+                        ? List.of()
+                        : prescriptionService.getPrescriptionItems(prescription.getId()).stream()
+                        .map(PrescriptionDetailsController.this::toRow)
+                        .toList();
+                return new PrescriptionDisplayData(p, d, rows);
+            }
+        };
 
-        prescriptionNumberLabel.setText(safe(prescription.getNumber()));
-        patientLastNameLabel.setText(patient == null ? "-" : safe(patient.getLastName()));
-        patientFirstNameLabel.setText(patient == null ? "-" : safe(patient.getFirstName()));
-        patientSsnLabel.setText(patient == null ? safe(prescription.getPatientSsn()) : safe(patient.getSocialSecurityNumber()));
-        doctorNameLabel.setText(doctor == null ? "-" : buildDoctorName(doctor));
-        doctorRppsLabel.setText(doctor == null ? safe(prescription.getDoctorRpps()) : safe(doctor.getRpps()));
-        issueDateLabel.setText(formatDateTime(prescription.getIssueDate()));
-        expirationDateLabel.setText(formatDateTime(prescription.getExpirationDate()));
-        globalCommentArea.setText(safe(prescription.getGlobalComment()));
+        task.setOnSucceeded(event -> {
+            PrescriptionDisplayData data = task.getValue();
+            patient = data.patient();
+            doctor = data.doctor();
 
-        List<PrescriptionItemRow> rows = prescription.getId() == null
-                ? List.of()
-                : prescriptionService.getPrescriptionItems(prescription.getId()).stream()
-                .map(this::toRow)
-                .toList();
-        medicationsTableView.setItems(FXCollections.observableArrayList(rows));
+            prescriptionNumberLabel.setText(safe(prescription.getNumber()));
+            patientLastNameLabel.setText(patient == null ? "-" : safe(patient.getLastName()));
+            patientFirstNameLabel.setText(patient == null ? "-" : safe(patient.getFirstName()));
+            patientSsnLabel.setText(patient == null ? safe(prescription.getPatientSsn()) : safe(patient.getSocialSecurityNumber()));
+            doctorNameLabel.setText(doctor == null ? "-" : buildDoctorName(doctor));
+            doctorRppsLabel.setText(doctor == null ? safe(prescription.getDoctorRpps()) : safe(doctor.getRpps()));
+            issueDateLabel.setText(formatDateTime(prescription.getIssueDate()));
+            expirationDateLabel.setText(formatDateTime(prescription.getExpirationDate()));
+            globalCommentArea.setText(safe(prescription.getGlobalComment()));
+            medicationsTableView.setItems(FXCollections.observableArrayList(data.rows()));
 
-        printButton.setDisable(false);
-        viewQrButton.setDisable(false);
-        viewPatientHistoryButton.setDisable(false);
+            printButton.setDisable(false);
+            viewQrButton.setDisable(false);
+            viewPatientHistoryButton.setDisable(false);
+        });
+
+        task.setOnFailed(event -> {
+            showError("Erreur",
+                    "Impossible de charger les détails : " + task.getException().getMessage());
+            resetView();
+        });
+
+        new Thread(task).start();
+    }
+
+    private record PrescriptionDisplayData(Patient patient, Doctor doctor, List<PrescriptionItemRow> rows) {
     }
 
     private PrescriptionItemRow toRow(PrescriptionItem item) {
