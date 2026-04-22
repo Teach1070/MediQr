@@ -12,6 +12,7 @@ public class Doctor {
     private String phone;
     private String email;
     private boolean active;
+    private InactivationReason inactivationReason;
 
     public String getRpps() {
         return rpps;
@@ -67,6 +68,14 @@ public class Doctor {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public InactivationReason getInactivationReason() {
+        return inactivationReason;
+    }
+
+    public void setInactivationReason(InactivationReason inactivationReason) {
+        this.inactivationReason = inactivationReason;
     }
 
     public String getDisplayName() {

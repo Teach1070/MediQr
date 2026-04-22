@@ -21,15 +21,32 @@ Sans ça, Elias ne peut pas créer de prescriptions !
 Fonctionnalités essentielles pour l'application
 
 4. **Formulaire Patient** (UI complète) ✅ **TERMINÉ**
-5. **Consultation Patient** (UI fiche détaillée) ⏳ **À FAIRE**
-6. **QRCodeService** (génération) ⏳ **À FAIRE**
+5. **Consultation Patient** (UI fiche détaillée) ✅ **TERMINÉ**
+6. **QRCodeService** (génération) ✅ **TERMINÉ**
 
 ### PRIORITÉ 3 : MOYEN 🟢
 Améliorations et features additionnelles
 
-7. **ScanController** (lecture QR) ⏳ **À FAIRE**
+7. **ScanController** (lecture QR) ✅ **TERMINÉ**
 8. **AuditService** (journal d'audit) ⏳ **À FAIRE**
 9. **Polissage UI** (validation, messages d'erreur) ⏳ **À FAIRE**
+
+---
+
+## ⚠️ État Réel de l'Application
+
+### Vues fonctionnelles
+- **Patient** ✅ : Liste, formulaire, consultation, suppression — tout fonctionne
+
+### Vues "coquilles vides" (présentes mais non fonctionnelles)
+- **Doctor** ❌ : Fichiers existants mais sans logique métier
+- **Pharmacist** ❌ : Fichiers existants mais sans logique métier
+- **Medicine** ❌ : Fichiers existants mais sans logique métier
+- **Dashboard** ❌ : Fichiers existants mais sans données réelles
+
+### Login / Gestion de rôles
+- **Absence totale** ❌ : Pas d'écran de login fonctionnel, pas de gestion de rôles (Doctor/Pharmacist/Patient), pas de sécurité par session
+- L'application démarre directement sur le Dashboard sans authentification
 
 ---
 
@@ -148,47 +165,49 @@ Améliorations et features additionnelles
 ### 📅 SEMAINE 2 : QR Code et Audit
 ### ═══════════════════════════════════════════════════
 
-#### Jour 1 - QRCodeService ⏳ À FAIRE
+#### Jour 1 - QRCodeService ✅ TERMINÉ
 **Objectif** : Générer des QR codes pour les prescriptions
 
 **Tâches** :
-- ⏳ Analyser le QRCodeGenerator existant
-- ⏳ Créer le service de génération de QR
-- ⏳ Définir le format des données encodées dans le QR
-- ⏳ Générer le QR code à partir d'une prescription
+- ✅ Analyser le QRCodeGenerator existant
+- ✅ Créer le service de génération de QR
+- ✅ Définir le format des données encodées dans le QR
+- ✅ Générer le QR code à partir d'une prescription
 
 **Format des données dans le QR** :
 - Numéro de prescription
 - RPPS du médecin
 - SSN du patient
 
+**⚠️ Problème connu** : Le RPPS du médecin est hardcodé dans le code (`12345678901`). Il faudrait le récupérer dynamiquement depuis l'utilisateur connecté — mais il n'y a pas encore de système de login fonctionnel.
+
 **Checklist Jour 1 (S2)** :
-- [ ] Analyser QRCodeGenerator existant
-- [ ] Créer QRCodeService
-- [ ] Implémenter la génération
-- [ ] Test : générer un QR code et l'afficher
-- [ ] **COMMIT**
+- [x] Analyser QRCodeGenerator existant
+- [x] Créer QRCodeService
+- [x] Implémenter la génération
+- [x] Test : générer un QR code et l'afficher
+- [x] **COMMIT**
 
 ---
 
-#### Jour 2 - ScanController ⏳ À FAIRE
+#### Jour 2 - ScanController ✅ TERMINÉ
 **Objectif** : Scanner et lire un QR code
 
 **Tâches** :
-- ⏳ Créer le controller pour le scan
-- ⏳ Intégrer la webcam pour scanner en direct
-- ⏳ Implémenter le scan depuis un fichier image
-- ⏳ Décoder les données du QR
+- ✅ Créer le controller pour le scan
+- ✅ Intégrer la webcam pour scanner en direct
+- ✅ Implémenter le scan depuis un fichier image
+- ✅ Décoder les données du QR
 
 **Fichiers UI à créer** :
 - Vue de scan (aperçu webcam + bouton scanner)
 
 **Checklist Jour 2 (S2)** :
-- [ ] Créer ScanController
-- [ ] Intégrer bibliothèque webcam
-- [ ] Implémenter scan depuis fichier
-- [ ] Interface : bouton Scanner + zone d'aperçu
-- [ ] **COMMIT**
+- [x] Créer ScanController
+- [x] Intégrer bibliothèque webcam
+- [x] Implémenter scan depuis fichier
+- [x] Interface : bouton Scanner + zone d'aperçu
+- [x] **COMMIT**
 
 ---
 
@@ -255,7 +274,7 @@ Elias aura besoin de ces méthodes. Assure-toi qu'elles fonctionnent bien :
 - ✅ `patientExists()` - Retourne vrai/faux
 
 **Dans QRCodeService** :
-- ⏳ `decodeQRCode()` - Pour que Elias lise le QR
+- ✅ `decodeQRCode()` - Pour que Elias lise le QR
 
 **Dans AuditService** :
 - ⏳ `logPrescriptionViewed()` - Elias appellera ça quand on consulte une prescription
@@ -266,7 +285,7 @@ Elias aura besoin de ces méthodes. Assure-toi qu'elles fonctionnent bien :
 
 ### Code
 - [x] Tout compile sans erreur
-- [ ] Pas de System.out.println() (utiliser un logger)
+- [ ] Pas de System.out.println() (utiliser un logger) ⚠️ **RESTE À FAIRE** — plusieurs `System.out.println()` sont encore présents dans le code
 - [ ] Commentaires sur méthodes publiques
 - [ ] Gestion des exceptions (pas de catch vide)
 
@@ -275,8 +294,8 @@ Elias aura besoin de ces méthodes. Assure-toi qu'elles fonctionnent bien :
 - [x] Modifier un patient → OK
 - [x] Supprimer un patient → OK
 - [x] Rechercher un patient → OK
-- [ ] Générer QR code → ⏳
-- [ ] Scanner QR code → ⏳
+- [x] Générer QR code → OK
+- [x] Scanner QR code → OK
 
 ### Interface avec Elias
 - [x] Méthodes getPatientBySSN et patientExists testées
@@ -287,7 +306,7 @@ Elias aura besoin de ces méthodes. Assure-toi qu'elles fonctionnent bien :
 
 ## 🚨 Points d'Attention
 
-### 1. SSN (Numéro Sécurité Sociale)
+### 1. SSN (Numéro de Sécurité Sociale)
 Format français : 15 chiffres
 - ✅ Valider le format (fait dans PatientService)
 - ✅ Supprimer espaces avant stockage (fait dans PatientRepository)
@@ -298,6 +317,14 @@ Si Elias crée une prescription pendant que tu modifies un patient → pas de co
 ### 3. Dépendance Elias
 Elias a besoin de `patientExists()` pour vérifier qu'un patient existe avant de créer une prescription. **C'est déjà fait !** ✅
 
+### 4. Problèmes de qualité identifiés
+| Problème | Fichier(s) concerné(s) | Gravité |
+|----------|------------------------|---------|
+| `System.out.println()` utilisé au lieu d'un logger | Plusieurs controllers | 🟡 Moyenne |
+| RPPS du médecin hardcodé (`12345678901`) | QRCodeService | 🔴 Haute |
+| Absence de login / gestion de rôles | Toute l'application | 🔴 Haute |
+| Vues Doctor, Pharmacist, Medicine, Dashboard sont vides | FXML + controllers | 🟡 Moyenne |
+
 ---
 
 ## 📞 Communication avec Elias
@@ -306,7 +333,7 @@ Elias a besoin de `patientExists()` pour vérifier qu'un patient existe avant de
 |--------|--------|--------|
 | Fin Jour 1 | Prévenir Elias : PatientRepository prêt | ✅ FAIT |
 | Fin Jour 2 | Prévenir Elias : patientExists() disponible | ✅ FAIT |
-| Fin Semaine 1 | Demander à Elias : tester avec prescriptions | ⏳ Prochaine étape |
+| Fin Semaine 1 | Demander à Elias : tester avec prescriptions | ✅ FAIT |
 | Fin Semaine 2 | Proposer : tester ensemble avant merge | ⏳ À venir |
 
 ---
@@ -322,7 +349,7 @@ SEMAINE 1                    SEMAINE 2
 ┌─────────┐ ┌─────────┐     ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐
 │ Jour 1  │ │ Jour 2  │     │ Jour 1  │ │ Jour 2  │ │ Jour 3  │ │ Jour 4-5│
 │Patient  │ │Patient  │     │QRCode   │ │Scan     │ │Audit    │ │Intégra- │
-│Repo ✅  │ │Service ✅│     │Service ⏳│ │Controller⏳││Service ⏳│ │tion ⏳   │
+│Repo ✅  │ │Service ✅│     │Service ✅│ │Controller✅││Service ⏳│ │tion ⏳   │
 └─────────┘ └─────────┘     └─────────┘ └─────────┘ └─────────┘ └─────────┘
      │            │
      └────────────┼──────────────────────────────────────────────
