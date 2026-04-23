@@ -1,9 +1,55 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
 
-<AnchorPane xmlns="http://javafx.com/javafx"
+<BorderPane xmlns="http://javafx.com/javafx"
             xmlns:fx="http://javafx.com/fxml"
-            fx:controller="com.medimanager.controller.PharmacistController">
+            fx:controller="com.medimanager.controller.PharmacistController"
+            prefWidth="760.0"
+            prefHeight="520.0">
+    <top>
+        <VBox spacing="10.0" style="-fx-padding: 20;">
+            <Label text="Validation Pharmacien">
+                <font>
+                    <Font name="System Bold" size="24.0" />
+                </font>
+            </Label>
+            <HBox spacing="10.0">
+                <TextField fx:id="pharmacistRppsField" promptText="RPPS pharmacien" prefWidth="180.0" />
+                <TextField fx:id="prescriptionNumberField" promptText="Numero de prescription" prefWidth="260.0" />
+                <Button text="Verifier" onAction="#handleValidate" />
+                <Button text="Effacer" onAction="#handleClear" />
+            </HBox>
+        </VBox>
+    </top>
+    <center>
+        <VBox spacing="14.0" style="-fx-padding: 0 20 20 20;">
+            <GridPane hgap="12.0" vgap="10.0">
+                <columnConstraints>
+                    <ColumnConstraints minWidth="120.0" />
+                    <ColumnConstraints hgrow="ALWAYS" />
+                </columnConstraints>
+                <Label text="Statut validation" GridPane.rowIndex="0" GridPane.columnIndex="0" />
+                <Label fx:id="validationStatusLabel" GridPane.rowIndex="0" GridPane.columnIndex="1" />
+                <Label text="Patient" GridPane.rowIndex="1" GridPane.columnIndex="0" />
+                <Label fx:id="patientLabel" GridPane.rowIndex="1" GridPane.columnIndex="1" />
+                <Label text="Medecin" GridPane.rowIndex="2" GridPane.columnIndex="0" />
+                <Label fx:id="doctorLabel" GridPane.rowIndex="2" GridPane.columnIndex="1" />
+                <Label text="Statut prescription" GridPane.rowIndex="3" GridPane.columnIndex="0" />
+                <Label fx:id="prescriptionStateLabel" GridPane.rowIndex="3" GridPane.columnIndex="1" />
+            </GridPane>
 
-</AnchorPane>
+            <VBox spacing="8.0" VBox.vgrow="ALWAYS">
+                <Label text="Alertes detectees" />
+                <ListView fx:id="alertsListView" prefHeight="260.0" VBox.vgrow="ALWAYS">
+                    <padding>
+                        <Insets top="4.0" right="4.0" bottom="4.0" left="4.0" />
+                    </padding>
+                </ListView>
+            </VBox>
+        </VBox>
+    </center>
+</BorderPane>

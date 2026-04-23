@@ -57,6 +57,10 @@ public class DoctorRepository {
         doctor.setPhone(rs.getString("phone"));
         doctor.setEmail(rs.getString("email"));
         doctor.setActive(rs.getInt("active") == 1);
+        String inactivationReason = rs.getString("inactivation_reason");
+        if (inactivationReason != null && !inactivationReason.isBlank()) {
+            doctor.setInactivationReason(com.medimanager.model.InactivationReason.valueOf(inactivationReason));
+        }
         return doctor;
     }
 }

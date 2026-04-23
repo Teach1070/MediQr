@@ -81,6 +81,7 @@
                 <configuration>
                     <source>21</source>
                     <target>21</target>
+                    <fork>true</fork>
                 </configuration>
             </plugin>
             <plugin>
@@ -88,7 +89,7 @@
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.1.0</version>
                 <configuration>
-                    <mainClass>com.medimanager.MainApp</mainClass>
+                    <mainClass>com.medimanager.Main</mainClass>
                 </configuration>
             </plugin>
             <plugin>
@@ -96,7 +97,7 @@
                 <artifactId>javafx-maven-plugin</artifactId>
                 <version>0.0.8</version>
                 <configuration>
-                    <mainClass>com.medimanager.MainApp</mainClass>
+                    <mainClass>com.medimanager.Main</mainClass>
                 </configuration>
             </plugin>
             <plugin>
