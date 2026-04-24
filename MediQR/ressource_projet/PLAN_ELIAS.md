@@ -40,9 +40,16 @@ Fonctionnalités essentielles pour l'application
 ### PRIORITÉ 3 : MOYEN 🟢
 Améliorations et features additionnelles
 
-8. **PrescriptionValidator** (validation métier)
+8. **PrescriptionValidator** (validation métier) ✅ **TERMINÉ**
 9. **Dispensation** (livraison médicaments)
 10. **Alertes et notifications**
+
+### PRIORITÉ 4 : LOGIN (NOUVEAU) 🔵
+Intégration du système de login dans les modules prescriptions
+
+11. **Récupération user connecté** dans PrescriptionFormController
+12. **Récupération user connecté** dans ScanController
+13. **Guards d'accès** selon le rôle (seul un DOCTOR peut créer une prescription, seul un PHARMACIST peut scanner)
 
 ---
 
@@ -290,10 +297,72 @@ Améliorations et features additionnelles
 7. Dispenser médicaments
 
 **Checklist Jour 5 (S2)** :
-- [ ] Tester scénario complet
-- [ ] Corriger bugs
-- [ ] Améliorer messages d'erreur
-- [ ] Vérifier audit log bien rempli
+- [x] Tester scénario complet
+- [x] Corriger bugs
+- [x] Améliorer messages d'erreur
+- [x] Vérifier audit log bien rempli
+- [x] **COMMIT**
+
+---
+
+### ═══════════════════════════════════════════════════
+### 📅 SEMAINE 3 : Intégration Login (NOUVEAU)
+### ═══════════════════════════════════════════════════
+
+> **Note** : Le système de login n'était pas prévu dans l'analyse initiale. Adem développe la partie authentification (AuthService, SessionManager, LoginView). Elias intègre la session dans ses modules.
+
+#### Jour 1 - PrescriptionFormController + Session
+**Objectif** : Utiliser le médecin connecté au lieu du RPPS hardcodé
+
+**Tâches** :
+- Modifier `PrescriptionFormController` pour récupérer le RPPS depuis `SessionManager`
+- Supprimer le hardcoded `12345678901` et `setPreferredDoctorRpps()`
+- Pré-remplir le médecin dans le formulaire avec l'utilisateur connecté
+- Bloquer la création de prescription si l'utilisateur n'est pas un DOCTOR
+
+**Checklist Jour 1 (S3)** :
+- [ ] SessionManager injecté dans PrescriptionFormController
+- [ ] RPPS récupéré dynamiquement depuis la session
+- [ ] Guard : seul DOCTOR peut créer une prescription
+- [ ] **COMMIT**
+
+---
+
+#### Jour 2 - ScanController + Session
+**Objectif** : Utiliser le pharmacien connecté dans le scan et la validation
+
+**Tâches** :
+- Modifier `ScanController` pour récupérer le RPPS du pharmacien depuis `SessionManager`
+- Modifier `PrescriptionValidator` et `AuditService` pour utiliser le vrai ID utilisateur
+- Bloquer le scan/validation si l'utilisateur n'est pas un PHARMACIST
+- Logger les scans avec l'ID réel du pharmacien connecté
+
+**Checklist Jour 2 (S3)** :
+- [ ] SessionManager injecté dans ScanController
+- [ ] Pharmacien ID récupéré dynamiquement
+- [ ] Guard : seul PHARMACIST peut scanner/valider
+- [ ] Audit logs utilisent le vrai user ID
+- [ ] **COMMIT**
+
+---
+
+#### Jour 3-5 - Guards + Tests Intégration
+**Objectif** : Vérifier que chaque rôle a accès uniquement à ses fonctionnalités
+
+**Tâches** :
+- Ajouter des guards dans `PrescriptionDetailsController` (lecture seule pour PATIENT)
+- Vérifier que `DoctorVerificationService` fonctionne avec les données de test réelles
+- Tester le scénario complet **avec login** :
+  1. Se connecter comme DOCTOR
+  2. Créer une prescription
+  3. Se déconnecter / Se connecter comme PHARMACIST
+  4. Scanner et valider la prescription
+  5. Vérifier les logs d'audit avec les bons IDs
+
+**Checklist Jours 3-5 (S3)** :
+- [ ] Guards selon les rôles
+- [ ] Tests manuels scénario complet avec login
+- [ ] Corrections de bugs liés au login
 - [ ] **COMMIT**
 - [ ] **MERGE vers main**
 
@@ -325,6 +394,9 @@ Adem aura besoin de ces méthodes :
 | S2 J3 | PrescriptionValidator | Validation + UI alertes |
 | S2 J4 | Dispensation | Livraison médicaments |
 | S2 J5 | Tests + Merge | Scénarios complets |
+| S3 J1 | PrescriptionForm + Session | Intégration login dans création prescription |
+| S3 J2 | ScanController + Session | Intégration login dans scan/validation |
+| S3 J3-5 | Guards + Tests | Vérification accès par rôle + scénarios complets |
 
 ---
 

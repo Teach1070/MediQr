@@ -135,5 +135,8 @@ Nous avons constaté les différences suivantes entre le diagramme de classes im
 - **Vue des prescriptions par patient** :  
   Affichage direct des prescriptions d'un patient depuis la liste des patients, avec visualisation du QR code. Cette fonctionnalité n'était pas prévue initialement.
 
+- **Système de login et gestion de sessions** :  
+  Le système d'authentification avec rôles (Doctor / Pharmacist / Patient / Admin) n'était **pas du tout prévu** dans l'analyse initiale. L'application devait démarrer directement sans login. Cette feature a été ajoutée en Semaine 3 pour améliorer la sécurité et la traçabilité, bien qu'elle ne fasse pas partie du cahier des charges original. Adem développe la partie authentification (AuthService, SessionManager, LoginView) et Elias intègre la session dans les modules Prescription et Scan.
+
 - **Classes utilitaires vides** :  
-  Les classes `Validator` et `PasswordHasher` dans le package `util` sont présentes dans l'architecture mais n'ont pas été implémentées car la validation a été placée directement dans les services (`PatientService`, `DoctorVerificationService`) et la gestion des mots de passe n'est pas fonctionnelle.
+  Les classes `Validator` et `PasswordHasher` dans le package `util` sont présentes dans l'architecture mais n'ont pas été implémentées initialement car la validation a été placée directement dans les services (`PatientService`, `DoctorVerificationService`). `PasswordHasher` sera implémenté dans le cadre du système de login (Semaine 3).

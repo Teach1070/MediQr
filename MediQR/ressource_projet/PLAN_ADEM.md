@@ -28,8 +28,15 @@ Fonctionnalités essentielles pour l'application
 Améliorations et features additionnelles
 
 7. **ScanController** (lecture QR) ✅ **TERMINÉ**
-8. **AuditService** (journal d'audit) ⏳ **À FAIRE**
+8. **AuditService** (journal d'audit) ✅ **TERMINÉ**
 9. **Polissage UI** (validation, messages d'erreur) ⏳ **À FAIRE**
+
+### PRIORITÉ 4 : LOGIN (NOUVEAU) 🔵
+Système d'authentification et gestion de sessions
+
+10. **AuthService + SessionManager** (login/logout, sessions)
+11. **PasswordHasher** (sécurité mots de passe)
+12. **LoginView** (écran de connexion fonctionnel)
 
 ---
 
@@ -211,14 +218,14 @@ Améliorations et features additionnelles
 
 ---
 
-#### Jour 3 - AuditService ⏳ À FAIRE
+#### Jour 3 - AuditService ✅ TERMINÉ
 **Objectif** : Tracer toutes les actions (sécurité/légal)
 
 **Tâches** :
-- ⏳ Créer la table d'audit dans la BDD
-- ⏳ Créer le repository pour l'audit
-- ⏳ Créer le service de logging
-- ⏳ Logger les actions importantes
+- ✅ Créer la table d'audit dans la BDD
+- ✅ Créer le repository pour l'audit
+- ✅ Créer le service de logging
+- ✅ Logger les actions importantes
 
 **Événements à tracer** :
 - Création d'un patient
@@ -229,11 +236,96 @@ Améliorations et features additionnelles
 - Scan d'un QR code
 
 **Checklist Jour 3 (S2)** :
-- [ ] Créer table audit_log dans BDD
-- [ ] Créer AuditRepository
-- [ ] Créer AuditService
-- [ ] Intégrer dans PatientService (log création/modif/suppression)
+- [x] Créer table audit_log dans BDD
+- [x] Créer AuditRepository
+- [x] Créer AuditService
+- [x] Intégrer dans PatientService (log création/modif/suppression)
+- [x] **COMMIT**
+
+---
+
+### ═══════════════════════════════════════════════════
+### 📅 SEMAINE 3 : Système de Login et Sessions (NOUVEAU)
+### ═══════════════════════════════════════════════════
+
+> **Note** : Le système de login n'était pas prévu dans l'analyse initiale. Il a été ajouté comme feature additionnelle pour la sécurité et la traçabilité.
+
+#### Jour 1 - AuthService + PasswordHasher
+**Objectif** : Gérer l'authentification et la sécurité des mots de passe
+
+**Tâches** :
+- Implémenter `PasswordHasher` dans `util` (hash + vérification)
+- Créer `AuthService` pour valider les credentials (email + password)
+- Créer `SessionManager` (singleton) pour stocker l'utilisateur connecté
+- Supporter les rôles : DOCTOR, PHARMACIST, ADMIN, PATIENT
+
+**Checklist Jour 1 (S3)** :
+- [ ] Implémenter PasswordHasher (PBKDF2 ou BCrypt)
+- [ ] Créer AuthService avec login/logout
+- [ ] Créer SessionManager avec user connecté + rôle
+- [ ] Tests unitaires AuthService
 - [ ] **COMMIT**
+
+---
+
+#### Jour 2 - LoginView + MainApp
+**Objectif** : Écran de connexion fonctionnel et démarrage de l'app sur login
+
+**Tâches** :
+- Modifier `LoginView.fxml` pour un vrai formulaire (email + password)
+- Modifier `LoginController` pour appeler AuthService et rediriger selon le rôle
+- Modifier `MainApp` pour démarrer sur `LoginView.fxml` au lieu de `PatientView.fxml`
+- Afficher le nom et le rôle de l'utilisateur connecté dans la barre de titre
+
+**Redirections selon le rôle** :
+- **DOCTOR** → Formulaire prescription + liste patients
+- **PHARMACIST** → Scanner QR + validation prescriptions
+- **ADMIN** → Gestion utilisateurs (à définir)
+- **PATIENT** → Ses propres prescriptions (lecture seule)
+
+**Checklist Jour 2 (S3)** :
+- [ ] LoginController fonctionnel avec AuthService
+- [ ] MainApp démarre sur LoginView
+- [ ] Redirection selon le rôle
+- [ ] Affichage user connecté
+- [ ] **COMMIT**
+
+---
+
+#### Jour 3 - Intégration Audit avec Session
+**Objectif** : Connecter l'audit au login réel
+
+**Tâches** :
+- Modifier `AuditService` pour récupérer l'user ID depuis SessionManager
+- Logger les connexions/déconnexions avec l'ID réel
+- Nettoyer les hardcoded "SYSTEM" / "UNKNOWN_USER" dans les controllers
+- Intégrer `AuditService.shutdown()` dans le hook de fermeture de MainApp
+
+**Checklist Jour 3 (S3)** :
+- [ ] SessionManager injecté dans AuditService
+- [ ] Log login/logout avec vrai user ID
+- [ ] Suppression des hardcoded user IDs
+- [ ] **COMMIT**
+
+---
+
+#### Jour 4-5 - Polissage Final + Tests Login
+**Objectif** : Finaliser et tester le système de login
+
+**Tâches** :
+- Gérer les cas d'erreur (mauvais password, compte inactif)
+- Ajouter bouton "Déconnexion" dans les vues principales
+- Hasher les mots de passe des données de test (doctor/pharmacist)
+- Tests manuels de chaque rôle
+- Mettre à jour les données de test avec des passwords hashés
+
+**Checklist Jours 4-5 (S3)** :
+- [ ] Gestion erreurs login
+- [ ] Bouton déconnexion
+- [ ] Hash passwords données de test
+- [ ] Tests manuels tous rôles
+- [ ] **COMMIT**
+- [ ] **MERGE vers main**
 
 ---
 
@@ -321,8 +413,8 @@ Elias a besoin de `patientExists()` pour vérifier qu'un patient existe avant de
 | Problème | Fichier(s) concerné(s) | Gravité |
 |----------|------------------------|---------|
 | `System.out.println()` utilisé au lieu d'un logger | Plusieurs controllers | 🟡 Moyenne |
-| RPPS du médecin hardcodé (`12345678901`) | QRCodeService | 🔴 Haute |
-| Absence de login / gestion de rôles | Toute l'application | 🔴 Haute |
+| RPPS du médecin hardcodé (`12345678901`) | QRCodeService / PrescriptionFormController | 🔴 Haute |
+| Absence de login / gestion de rôles | Toute l'application | 🔴 Haute -> ⏳ En cours S3 |
 | Vues Doctor, Pharmacist, Medicine, Dashboard sont vides | FXML + controllers | 🟡 Moyenne |
 
 ---
@@ -345,19 +437,19 @@ Elias a besoin de `patientExists()` pour vérifier qu'un patient existe avant de
 ## 📝 Résumé visuel
 
 ```
-SEMAINE 1                    SEMAINE 2
-┌─────────┐ ┌─────────┐     ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐
-│ Jour 1  │ │ Jour 2  │     │ Jour 1  │ │ Jour 2  │ │ Jour 3  │ │ Jour 4-5│
-│Patient  │ │Patient  │     │QRCode   │ │Scan     │ │Audit    │ │Intégra- │
-│Repo ✅  │ │Service ✅│     │Service ✅│ │Controller✅││Service ⏳│ │tion ⏳   │
-└─────────┘ └─────────┘     └─────────┘ └─────────┘ └─────────┘ └─────────┘
-     │            │
-     └────────────┼──────────────────────────────────────────────
-                  ↓
-           ┌─────────────┐
-           │ Jour 3-5    │
-           │UI Patient ✅│
-           │(Controller, │
-           │ Formulaire) │
-           └─────────────┘
+SEMAINE 1                    SEMAINE 2                        SEMAINE 3 (NOUVEAU)
+┌─────────┐ ┌─────────┐     ┌─────────┐ ┌─────────┐ ┌─────────┐     ┌─────────┐ ┌─────────┐ ┌─────────┐
+│ Jour 1  │ │ Jour 2  │     │ Jour 1  │ │ Jour 2  │ │ Jour 3  │     │ Jour 1  │ │ Jour 2  │ │ Jour 3-5│
+│Patient  │ │Patient  │     │QRCode   │ │Scan     │ │Audit    │     │AuthServ │ │LoginView│ │Polissage│
+│Repo ✅  │ │Service ✅│     │Service ✅│ │Controller✅││Service ✅│     │+ Passwd │ │+ MainApp│ │+ Tests  │
+└─────────┘ └─────────┘     └─────────┘ └─────────┘ └─────────┘     └─────────┘ └─────────┘ └─────────┘
+     │            │                                                              │
+     └────────────┼──────────────────────────────────────────────                │
+                  ↓                                                               │
+           ┌─────────────┐                                                        │
+           │ Jour 3-5    │                                                        │
+           │UI Patient ✅│                                                        │
+           │(Controller, │                                                        │
+           │ Formulaire) │                                                        │
+           └─────────────┘                                                        │
 ```

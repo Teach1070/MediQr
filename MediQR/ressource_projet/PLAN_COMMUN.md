@@ -70,11 +70,13 @@
 | 3 | Consulter un dossier patient | Haute | ✅ Terminé |
 | 4 | Générer un code QR | Moyenne | ✅ Terminé |
 | 5 | Scanner le QR code | Moyenne | ✅ Terminé |
-| 6 | Journal d'audit | Moyenne | ⏳ À faire |
+| 6 | Journal d'audit | Moyenne | ✅ Terminé |
+| 7 | **Système de login** | **Haute** | ⏳ **Semaine 3** |
 
 **Interface pour Elias :**
 - getPatientBySSN() : Retourne un patient ✅
 - patientExists() : Vérifie existence ✅
+- SessionManager.getCurrentUser() : Retourne l'utilisateur connecté ⏳
 
 ### Elias - Module Prescription + Validation
 
@@ -108,7 +110,7 @@
 |---------|------|-------|----------|
 | S1 | ✅ Patient CRUD + UI | — | Terminé dans les temps |
 | S2 | ✅ QR Code + Scan<br>⏳ Audit reste à faire | — | QR Code et Scan terminés, Audit en attente |
-| **Reste à faire** | AuditService<br>Polissage qualité (logger, commentaires, exceptions)<br>Login / gestion de rôles<br>Compléter les vues vides (Doctor, Pharmacist, Medicine, Dashboard) | Prescription<br>Validation<br>Anti-fraude | Dépend des avancées d'Elias |
+| **Reste à faire** | AuditService ✅<br>Polissage qualité (logger, commentaires, exceptions)<br>**Login / gestion de rôles** ⏳ **S3 - Adem**<br>Compléter les vues vides (Doctor, Pharmacist, Medicine, Dashboard) | Prescription ✅<br>Validation ✅<br>Anti-fraude ✅<br>**Intégration login dans modules Elias** ⏳ **S3 - Elias** | Dépend des avancées d'Elias |
 
 ---
 
@@ -151,10 +153,16 @@
 - PrescriptionItem.java - Elias écrit
 - Medicine.java - Lecture seule
 
-### Dépendance clé
+### Dépendance clé S1
 ```
 Adem (Jour 2) --patientExists()--> Elias (Jour 3+)
 ```
+
+### Dépendance clé S3 (Login)
+```
+Adem (S3 J1-2) --AuthService + SessionManager--> Elias (S3 J1-2)
+```
+> Elias NE PEUT PAS commencer l'intégration login dans PrescriptionFormController et ScanController tant que Adem n'a pas poussé `AuthService` et `SessionManager`.
 
 ---
 
