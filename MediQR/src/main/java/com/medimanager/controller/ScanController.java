@@ -8,6 +8,7 @@ import com.medimanager.service.DoctorService;
 import com.medimanager.service.MedicineService;
 import com.medimanager.service.PatientService;
 import com.medimanager.service.PrescriptionService;
+import com.medimanager.service.AuditService;
 import com.medimanager.service.QRCodeService;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -115,6 +116,7 @@ public class ScanController {
     private final PatientService patientService = new PatientService();
     private final DoctorService doctorService = new DoctorService();
     private final MedicineService medicineService = new MedicineService();
+    private final AuditService auditService = new AuditService();
 
     private final ObservableList<MedicineRow> medicineRows = FXCollections.observableArrayList();
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
@@ -257,6 +259,7 @@ public class ScanController {
         if (qrData.startsWith("MEDIQR")) {
             processDecodedDataAsync(qrData);
         } else {
+            auditService.logQrCodeScanned(getCurrentUserId(), qrData, false);
             showError("Format inconnu", "Les données scannées ne correspondent pas à un QR Code MediQR.\nDonnées reçues : " + qrData);
         }
 
@@ -283,6 +286,7 @@ public class ScanController {
             String qrData = qrCodeService.decodeQRCode(file);
             processDecodedDataAsync(qrData);
         } catch (Exception ex) {
+            auditService.logQrCodeScanned(getCurrentUserId(), file.getName(), false);
             showError("Erreur de décodage", "Impossible de lire le QR code : " + ex.getMessage());
         }
 
@@ -311,9 +315,11 @@ public class ScanController {
             scanInputField.setDisable(false);
             Prescription prescription = task.getValue();
             if (prescription == null) {
+                auditService.logQrCodeScanned(getCurrentUserId(), qrData, false);
                 showError("Prescription non trouvée",
                         "QR Code lu : " + qrData + "\n\nAucune prescription correspondante n'existe en base de données.");
             } else {
+                auditService.logQrCodeScanned(getCurrentUserId(), prescription.getNumber(), true);
                 displayPrescriptionAsync(prescription);
             }
             scanInputField.requestFocus();
@@ -359,6 +365,7 @@ public class ScanController {
         task.setOnSucceeded(event -> {
             DisplayData data = task.getValue();
             resultContainer.setVisible(true);
+            auditService.logPrescriptionViewed(getCurrentUserId(), prescription);
 
             // Prescription header
             prescriptionNumberLabel.setText(prescription.getNumber());
@@ -400,6 +407,17 @@ public class ScanController {
         });
 
         new Thread(task).start();
+    }
+
+    /**
+     * Returns the identifier of the currently authenticated pharmacist.
+     * <p>
+     * TODO: Replace with real session management once login is implemented.
+     *
+     * @return the current user id, or "UNKNOWN_PHARMACIST" if no user is logged in
+     */
+    private String getCurrentUserId() {
+        return "UNKNOWN_PHARMACIST";
     }
 
     private record DisplayData(Patient patient, Doctor doctor, ObservableList<MedicineRow> rows) {

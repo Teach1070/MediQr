@@ -80,6 +80,12 @@ public class PatientController {
     private Button deleteButton;
 
     @FXML
+    private Button prescriptionsButton;
+
+    @FXML
+    private Button auditLogButton;
+
+    @FXML
     private Label statusLabel;
 
     private final PatientService patientService = new PatientService();
@@ -131,6 +137,8 @@ public class PatientController {
         newButton.setOnAction(event -> handleNewPatient());
         editButton.setOnAction(event -> handleEditPatient());
         deleteButton.setOnAction(event -> handleDeletePatient());
+        prescriptionsButton.setOnAction(event -> handleViewPatientPrescriptions());
+        auditLogButton.setOnAction(event -> handleOpenAuditLog());
 
         // Double-click to edit
         patientTableView.setRowFactory(tableView -> {
@@ -347,6 +355,50 @@ public class PatientController {
             showAlert(Alert.AlertType.ERROR, "Erreur",
                     "Impossible d'ouvrir le formulaire : " + e.getMessage());
             e.printStackTrace();
+        }
+    }
+
+    private void handleViewPatientPrescriptions() {
+        Patient selected = patientTableView.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            showAlert(Alert.AlertType.WARNING, "Sélection requise",
+                    "Veuillez sélectionner un patient pour voir ses prescriptions.");
+            return;
+        }
+
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/PatientPrescriptionsView.fxml"));
+            javafx.scene.Parent root = loader.load();
+
+            PatientPrescriptionsController controller = loader.getController();
+            controller.setPatient(selected);
+
+            javafx.stage.Stage stage = new javafx.stage.Stage();
+            stage.setTitle("MediQR - Prescriptions de " + selected.getFullName());
+            stage.setScene(new javafx.scene.Scene(root));
+            stage.setMinWidth(800);
+            stage.setMinHeight(450);
+            stage.show();
+        } catch (IOException e) {
+            showAlert(Alert.AlertType.ERROR, "Erreur",
+                    "Impossible d'ouvrir les prescriptions : " + e.getMessage());
+        }
+    }
+
+    private void handleOpenAuditLog() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/AuditLogView.fxml"));
+            javafx.scene.Parent root = loader.load();
+
+            javafx.stage.Stage stage = new javafx.stage.Stage();
+            stage.setTitle("MediQR - Journal d'Audit");
+            stage.setScene(new javafx.scene.Scene(root));
+            stage.setMinWidth(900);
+            stage.setMinHeight(500);
+            stage.show();
+        } catch (IOException e) {
+            showAlert(Alert.AlertType.ERROR, "Erreur",
+                    "Impossible d'ouvrir le journal d'audit : " + e.getMessage());
         }
     }
 

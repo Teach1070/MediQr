@@ -8,6 +8,7 @@ import com.medimanager.model.PrescriptionItem;
 import com.medimanager.service.DoctorService;
 import com.medimanager.service.MedicineService;
 import com.medimanager.service.PatientService;
+import com.medimanager.service.AuditService;
 import com.medimanager.service.PrescriptionService;
 import com.medimanager.service.QRCodeService;
 import javafx.collections.FXCollections;
@@ -73,6 +74,7 @@ public class PrescriptionFormController {
     private final MedicineService medicineService = new MedicineService();
     private final PrescriptionService prescriptionService = new PrescriptionService();
     private final QRCodeService qrCodeService = new QRCodeService();
+    private final AuditService auditService = new AuditService();
 
     private final List<MedicineRow> medicineRows = new ArrayList<>();
 
@@ -336,6 +338,10 @@ public class PrescriptionFormController {
     }
 
     private void showSuccessAlert(Prescription createdPrescription) {
+        Doctor selectedDoctor = doctorComboBox.getValue();
+        String doctorRpps = selectedDoctor != null ? selectedDoctor.getRpps() : "SYSTEM";
+        auditService.logQrCodeGenerated(doctorRpps, createdPrescription);
+
         javafx.scene.image.Image qrImage = generateQrCodeImage(createdPrescription);
 
         javafx.scene.image.ImageView imageView = new javafx.scene.image.ImageView(qrImage);

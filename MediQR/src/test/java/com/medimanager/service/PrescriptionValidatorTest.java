@@ -71,6 +71,9 @@ class PrescriptionValidatorTest {
 
         assertTrue(result.isAcceptedDespiteAlerts());
         assertEquals("Ordonnance confirmee manuellement", result.getOverrideJustification());
+
+        // Wait for asynchronous audit write to complete
+        Thread.sleep(300);
         assertEquals(1, countAuditEntries("VALIDATION_OVERRIDE"));
     }
 

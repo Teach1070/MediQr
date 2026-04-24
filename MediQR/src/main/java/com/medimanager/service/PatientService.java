@@ -28,12 +28,24 @@ public class PatientService {
     private static final Pattern PHONE_PATTERN = Pattern.compile("^(0[1-9])(?:[ \\.]?[0-9]{2}){4}$");
     
     private final PatientRepository patientRepository;
+    private final AuditService auditService;
     
     /**
-     * Constructor - initializes the repository.
+     * Constructor - initializes the repository and audit service.
      */
     public PatientService() {
-        this.patientRepository = new PatientRepository();
+        this(new PatientRepository(), new AuditService());
+    }
+    
+    /**
+     * Constructor with dependency injection, used for testing.
+     * 
+     * @param patientRepository the patient repository
+     * @param auditService the audit service for logging patient actions
+     */
+    PatientService(PatientRepository patientRepository, AuditService auditService) {
+        this.patientRepository = patientRepository;
+        this.auditService = auditService;
     }
     
     /**
@@ -112,7 +124,7 @@ public class PatientService {
             boolean success = patientRepository.save(patient);
             
             if (success) {
-                System.out.println("Patient created successfully: " + patient.getFullName());
+                auditService.logPatientCreated(getCurrentUserId(), patient);
             } else {
                 errors.add("Failed to save patient to database");
             }
@@ -147,7 +159,7 @@ public class PatientService {
             boolean success = patientRepository.update(patient);
             
             if (success) {
-                System.out.println("Patient updated successfully: " + patient.getFullName());
+                auditService.logPatientUpdated(getCurrentUserId(), patient);
             } else {
                 errors.add("Failed to update patient");
             }
@@ -171,14 +183,16 @@ public class PatientService {
             String cleanSSN = cleanSSN(ssn);
             
             if (!isValidSSN(cleanSSN)) {
-                System.err.println("Invalid SSN format");
                 return false;
             }
             
-            return patientRepository.delete(cleanSSN);
+            boolean deleted = patientRepository.delete(cleanSSN);
+            if (deleted) {
+                auditService.logPatientDeleted(getCurrentUserId(), cleanSSN);
+            }
+            return deleted;
             
         } catch (SQLException e) {
-            System.err.println("Error deleting patient: " + e.getMessage());
             if (e.getMessage().contains("foreign key")) {
                 System.err.println("Cannot delete: patient has prescriptions");
             }
@@ -325,6 +339,17 @@ public class PatientService {
      * @param ssn the SSN with possible spaces
      * @return clean SSN without spaces
      */
+    /**
+     * Returns the identifier of the currently authenticated user.
+     * <p>
+     * TODO: Replace with real session management once login is implemented.
+     * 
+     * @return the current user id, or "SYSTEM" if no user is logged in
+     */
+    private String getCurrentUserId() {
+        return "SYSTEM";
+    }
+
     private String cleanSSN(String ssn) {
         if (ssn == null) return null;
         return ssn.replaceAll("\\s+", "");

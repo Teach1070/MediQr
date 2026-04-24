@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.medimanager.controller.PatientPrescriptionsController"
+            prefWidth="900.0" prefHeight="500.0">
+
+    <padding>
+        <Insets top="20.0" right="20.0" bottom="20.0" left="20.0"/>
+    </padding>
+
+    <!-- En-tête -->
+    <top>
+        <VBox spacing="10.0">
+            <children>
+                <Label fx:id="titleLabel" text="Prescriptions du patient">
+                    <font>
+                        <Font name="System Bold" size="20.0"/>
+                    </font>
+                </Label>
+                <Label text="Sélectionnez une prescription pour afficher son QR code."
+                       textFill="#666666"/>
+            </children>
+        </VBox>
+    </top>
+
+    <!-- Tableau des prescriptions -->
+    <center>
+        <TableView fx:id="prescriptionsTableView">
+            <columns>
+                <TableColumn fx:id="numberColumn" text="Numéro" prefWidth="160.0"/>
+                <TableColumn fx:id="issueDateColumn" text="Date d'émission" prefWidth="130.0"/>
+                <TableColumn fx:id="expirationDateColumn" text="Date d'expiration" prefWidth="130.0"/>
+                <TableColumn fx:id="statusColumn" text="Statut" prefWidth="120.0"/>
+                <TableColumn fx:id="doctorColumn" text="Médecin" prefWidth="200.0"/>
+                <TableColumn fx:id="commentColumn" text="Commentaire" prefWidth="200.0"/>
+            </columns>
+            <placeholder>
+                <Label text="Aucune prescription trouvée pour ce patient."/>
+            </placeholder>
+        </TableView>
+    </center>
+
+    <!-- Barre d'actions -->
+    <bottom>
+        <HBox spacing="10.0" alignment="CENTER_RIGHT">
+            <padding>
+                <Insets top="15.0"/>
+            </padding>
+            <children>
+                <Label fx:id="statusLabel" text="Chargement..." visible="false"/>
+                <Button fx:id="detailsButton" text="Voir détails"/>
+                <Button fx:id="qrButton" text="📷 Voir QR" style="-fx-base: #1565c0;"/>
+                <Button fx:id="closeButton" text="Fermer"/>
+            </children>
+        </HBox>
+    </bottom>
+
+</BorderPane>
