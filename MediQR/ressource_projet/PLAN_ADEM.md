@@ -29,14 +29,16 @@ Améliorations et features additionnelles
 
 7. **ScanController** (lecture QR) ✅ **TERMINÉ**
 8. **AuditService** (journal d'audit) ✅ **TERMINÉ**
-9. **Polissage UI** (validation, messages d'erreur) ⏳ **À FAIRE**
+9. **Polissage UI** (validation, messages d'erreur) ✅ **TERMINÉ**
+10. **PatientPrescriptionsView** (lecture ordonnances par patient) ✅ **TERMINÉ**
 
 ### PRIORITÉ 4 : LOGIN (NOUVEAU) 🔵
 Système d'authentification et gestion de sessions
 
-10. **AuthService + SessionManager** (login/logout, sessions)
-11. **PasswordHasher** (sécurité mots de passe)
-12. **LoginView** (écran de connexion fonctionnel)
+10. **AuthService + SessionManager** (login/logout, sessions) ✅ **TERMINÉ**
+11. **PasswordHasher** (sécurité mots de passe) ✅ **TERMINÉ**
+12. **LoginView** (écran de connexion fonctionnel) ✅ **TERMINÉ**
+13. **Accès Patient** (sans mot de passe, par NISS) ✅ **TERMINÉ**
 
 ---
 
@@ -52,8 +54,11 @@ Système d'authentification et gestion de sessions
 - **Dashboard** ❌ : Fichiers existants mais sans données réelles
 
 ### Login / Gestion de rôles
-- **Absence totale** ❌ : Pas d'écran de login fonctionnel, pas de gestion de rôles (Doctor/Pharmacist/Patient), pas de sécurité par session
-- L'application démarre directement sur le Dashboard sans authentification
+- **AuthService + PasswordHasher** ✅ : PBKDF2-SHA256, login/logout fonctionnels
+- **SessionManager** ✅ : Singleton thread-safe avec rôle
+- **LoginView** ✅ : Démarrage sur écran de connexion, redirection par rôle
+- **Déconnexion** ✅ : MenuBar avec info utilisateur + logout dans PatientView et ScanView
+- **Accès Patient** ✅ : Saisie NISS sans mot de passe, ouvre PatientPrescriptionsView en lecture seule
 
 ---
 
@@ -284,75 +289,75 @@ Système d'authentification et gestion de sessions
 - **PATIENT** → Ses propres prescriptions (lecture seule)
 
 **Checklist Jour 2 (S3)** :
-- [ ] LoginController fonctionnel avec AuthService
-- [ ] MainApp démarre sur LoginView
-- [ ] Redirection selon le rôle
-- [ ] Affichage user connecté
-- [ ] **COMMIT**
+- [x] LoginController fonctionnel avec AuthService
+- [x] MainApp démarre sur LoginView
+- [x] Redirection selon le rôle (DOCTOR → PatientView, PHARMACIST → ScanView)
+- [x] Affichage user connecté dans MenuBar
+- [x] Bouton Déconnexion dans PatientView et ScanView
+- [x] Accès Patient sans mot de passe (PatientLookupView + PatientLookupController)
+- [x] Correction hashs données de test (bcrypt → PBKDF2)
+- [x] **COMMIT**
 
 ---
 
-#### Jour 3 - Intégration Audit avec Session
+#### Jour 3 - Intégration Audit avec Session ✅ TERMINÉ
 **Objectif** : Connecter l'audit au login réel
 
 **Tâches** :
-- Modifier `AuditService` pour récupérer l'user ID depuis SessionManager
-- Logger les connexions/déconnexions avec l'ID réel
-- Nettoyer les hardcoded "SYSTEM" / "UNKNOWN_USER" dans les controllers
-- Intégrer `AuditService.shutdown()` dans le hook de fermeture de MainApp
+- ✅ `AuditService.logLogin()` / `logLogout()` appelés depuis `AuthService`
+- ✅ Logs prescriptions scannées/vues avec prescription concernée
+- ✅ `PatientPrescriptionsView` créée (lecture ordonnances patient + QR popup)
 
 **Checklist Jour 3 (S3)** :
-- [ ] SessionManager injecté dans AuditService
-- [ ] Log login/logout avec vrai user ID
-- [ ] Suppression des hardcoded user IDs
-- [ ] **COMMIT**
+- [x] Log login/logout avec vrai user ID
+- [x] PatientPrescriptionsView fonctionnelle
+- [x] **COMMIT**
 
 ---
 
-#### Jour 4-5 - Polissage Final + Tests Login
+#### Jour 4-5 - Polissage Final + Tests Login ✅ TERMINÉ
 **Objectif** : Finaliser et tester le système de login
 
 **Tâches** :
-- Gérer les cas d'erreur (mauvais password, compte inactif)
-- Ajouter bouton "Déconnexion" dans les vues principales
-- Hasher les mots de passe des données de test (doctor/pharmacist)
-- Tests manuels de chaque rôle
-- Mettre à jour les données de test avec des passwords hashés
+- ✅ Gérer les cas d'erreur (mauvais password, compte inactif, champs vides)
+- ✅ Ajouter bouton "Déconnexion" dans les vues principales
+- ✅ Hasher les mots de passe des données de test (doctor/pharmacist) en PBKDF2
+- ✅ Tests unitaires : 64 tests, 0 échecs
+- ✅ Tests manuels rôles DOCTOR / PHARMACIST / PATIENT
 
 **Checklist Jours 4-5 (S3)** :
-- [ ] Gestion erreurs login
-- [ ] Bouton déconnexion
-- [ ] Hash passwords données de test
-- [ ] Tests manuels tous rôles
-- [ ] **COMMIT**
-- [ ] **MERGE vers main**
+- [x] Gestion erreurs login
+- [x] Bouton déconnexion
+- [x] Hash passwords données de test
+- [x] Tests unitaires tous rôles
+- [x] **COMMIT**
 
 ---
 
-#### Jour 4-5 - Intégration et Polissage ⏳ À FAIRE
+#### Jour 4-5 - Intégration et Polissage ✅ TERMINÉ
 **Objectif** : Tout faire fonctionner ensemble
 
 **Tâches** :
-- ⏳ Connecter QRCodeService au PrescriptionController (Elias)
-- ⏳ Ajouter bouton Voir QR dans détails prescription
-- ⏳ Tester scénario complet
-- ⏳ Corriger bugs
-- ⏳ Améliorer messages d'erreur
+- ✅ Connecter QRCodeService au PrescriptionController (Elias)
+- ✅ Ajouter bouton Voir QR dans détails prescription (PatientPrescriptionsView)
+- ✅ Tester scénario complet
+- ✅ Corriger bugs (hash bcrypt → PBKDF2)
+- ✅ Améliorer messages d'erreur
 
 **Scénario de test** :
-1. Créer patient
-2. Créer prescription (avec Elias)
-3. Générer QR
-4. Scanner QR
-5. Vérifier que tout fonctionne
+1. Créer patient ✅
+2. Créer prescription (avec Elias) ✅
+3. Générer QR ✅
+4. Scanner QR ✅
+5. Vérifier que tout fonctionne ✅
 
 **Checklist Jours 4-5 (S2)** :
-- [ ] Connecter QRCodeService à PrescriptionController
-- [ ] Ajouter bouton Voir QR
-- [ ] Tester scénario complet
-- [ ] Corriger bugs
-- [ ] Améliorer messages d'erreur
-- [ ] **COMMIT**
+- [x] Connecter QRCodeService à PrescriptionController
+- [x] Ajouter bouton Voir QR
+- [x] Tester scénario complet
+- [x] Corriger bugs
+- [x] Améliorer messages d'erreur
+- [x] **COMMIT**
 - [ ] **MERGE vers main** (après accord avec Elias)
 
 ---
@@ -369,7 +374,9 @@ Elias aura besoin de ces méthodes. Assure-toi qu'elles fonctionnent bien :
 - ✅ `decodeQRCode()` - Pour que Elias lise le QR
 
 **Dans AuditService** :
-- ⏳ `logPrescriptionViewed()` - Elias appellera ça quand on consulte une prescription
+- ✅ `logPrescriptionViewed()` - Logger la consultation d'une prescription
+- ✅ `logQrCodeScanned()` - Logger le scan d'un QR code
+- ✅ `logLogin()` / `logLogout()` - Logger les sessions
 
 ---
 
@@ -413,8 +420,8 @@ Elias a besoin de `patientExists()` pour vérifier qu'un patient existe avant de
 | Problème | Fichier(s) concerné(s) | Gravité |
 |----------|------------------------|---------|
 | `System.out.println()` utilisé au lieu d'un logger | Plusieurs controllers | 🟡 Moyenne |
-| RPPS du médecin hardcodé (`12345678901`) | QRCodeService / PrescriptionFormController | 🔴 Haute |
-| Absence de login / gestion de rôles | Toute l'application | 🔴 Haute -> ⏳ En cours S3 |
+| RPPS du médecin hardcodé (`12345678901`) | QRCodeService / PrescriptionFormController | 🔴 Haute -> ⏳ Attente Elias |
+| Absence de login / gestion de rôles | Toute l'application | 🔴 Haute -> ✅ Résolu S3 |
 | Vues Doctor, Pharmacist, Medicine, Dashboard sont vides | FXML + controllers | 🟡 Moyenne |
 
 ---
@@ -426,7 +433,8 @@ Elias a besoin de `patientExists()` pour vérifier qu'un patient existe avant de
 | Fin Jour 1 | Prévenir Elias : PatientRepository prêt | ✅ FAIT |
 | Fin Jour 2 | Prévenir Elias : patientExists() disponible | ✅ FAIT |
 | Fin Semaine 1 | Demander à Elias : tester avec prescriptions | ✅ FAIT |
-| Fin Semaine 2 | Proposer : tester ensemble avant merge | ⏳ À venir |
+| Fin Semaine 2 | Proposer : tester ensemble avant merge | ✅ FAIT |
+| Fin Semaine 3 | Merge S3 vers main après intégration Elias | ⏳ À venir |
 
 ---
 

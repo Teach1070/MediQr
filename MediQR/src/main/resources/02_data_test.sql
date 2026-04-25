@@ -24,19 +24,19 @@ INSERT INTO patient (social_security_number, last_name, first_name, birth_date, 
 -- Mot de passe hashe : "password123" (bcrypt ou equivalent)
 -- En production, utilisez un vrai hash
 INSERT INTO doctor (rpps, last_name, first_name, specialty, phone, email, password_hash, active) VALUES
-('12345678901', 'MOREAU', 'Dr. Philippe', 'Medecine generale', '0142345678', 'p.moreau@medecin.fr', '$2a$10$N9qo8uLOickgx2ZMRZoMyO6A', 1),
-('12345678902', 'SIMON', 'Dr. Nathalie', 'Cardiologie', '0143456789', 'n.simon@medecin.fr', '$2a$10$N9qo8uLOickgx2ZMRZoMyO6A', 1),
-('12345678903', 'LAURENT', 'Dr. Antoine', 'Pediatrie', '0144567890', 'a.laurent@medecin.fr', '$2a$10$N9qo8uLOickgx2ZMRZoMyO6A', 1),
-('12345678904', 'MICHEL', 'Dr. Christine', 'Dermatologie', '0145678901', 'c.michel@medecin.fr', '$2a$10$N9qo8uLOickgx2ZMRZoMyO6A', 1),
-('12345678905', 'GARCIA', 'Dr. Nicolas', 'Ophtalmologie', '0146789012', 'n.garcia@medecin.fr', '$2a$10$N9qo8uLOickgx2ZMRZoMyO6A', 0);
+('12345678901', 'MOREAU', 'Dr. Philippe', 'Medecine generale', '0142345678', 'p.moreau@medecin.fr', 'tSAhifkpKNmvcZAkrWXKqw==$a/ohJmZSMDSO+Cqd5SjL6txKl2zVQ76IzrzcwlDqrKY=', 1),
+('12345678902', 'SIMON', 'Dr. Nathalie', 'Cardiologie', '0143456789', 'n.simon@medecin.fr', 'tSAhifkpKNmvcZAkrWXKqw==$a/ohJmZSMDSO+Cqd5SjL6txKl2zVQ76IzrzcwlDqrKY=', 1),
+('12345678903', 'LAURENT', 'Dr. Antoine', 'Pediatrie', '0144567890', 'a.laurent@medecin.fr', 'tSAhifkpKNmvcZAkrWXKqw==$a/ohJmZSMDSO+Cqd5SjL6txKl2zVQ76IzrzcwlDqrKY=', 1),
+('12345678904', 'MICHEL', 'Dr. Christine', 'Dermatologie', '0145678901', 'c.michel@medecin.fr', 'tSAhifkpKNmvcZAkrWXKqw==$a/ohJmZSMDSO+Cqd5SjL6txKl2zVQ76IzrzcwlDqrKY=', 1),
+('12345678905', 'GARCIA', 'Dr. Nicolas', 'Ophtalmologie', '0146789012', 'n.garcia@medecin.fr', 'tSAhifkpKNmvcZAkrWXKqw==$a/ohJmZSMDSO+Cqd5SjL6txKl2zVQ76IzrzcwlDqrKY=', 0);
 
 -- ========================================================
 -- PHARMACIENS
 -- ========================================================
 INSERT INTO pharmacist (rpps, last_name, first_name, phone, email, password_hash) VALUES
-('98765432101', 'ROUX', 'Paul', '0151234567', 'p.roux@pharmacie.fr', '$2a$10$N9qo8uLOickgx2ZMRZoMyO6A'),
-('98765432102', 'FOURNIER', 'Isabelle', '0152345678', 'i.fournier@pharmacie.fr', '$2a$10$N9qo8uLOickgx2ZMRZoMyO6A'),
-('98765432103', 'GIRARD', 'Michel', '0153456789', 'm.girard@pharmacie.fr', '$2a$10$N9qo8uLOickgx2ZMRZoMyO6A');
+('98765432101', 'ROUX', 'Paul', '0151234567', 'p.roux@pharmacie.fr', 'tSAhifkpKNmvcZAkrWXKqw==$a/ohJmZSMDSO+Cqd5SjL6txKl2zVQ76IzrzcwlDqrKY='),
+('98765432102', 'FOURNIER', 'Isabelle', '0152345678', 'i.fournier@pharmacie.fr', 'tSAhifkpKNmvcZAkrWXKqw==$a/ohJmZSMDSO+Cqd5SjL6txKl2zVQ76IzrzcwlDqrKY='),
+('98765432103', 'GIRARD', 'Michel', '0153456789', 'm.girard@pharmacie.fr', 'tSAhifkpKNmvcZAkrWXKqw==$a/ohJmZSMDSO+Cqd5SjL6txKl2zVQ76IzrzcwlDqrKY=');
 
 -- ========================================================
 -- MEDICAMENTS

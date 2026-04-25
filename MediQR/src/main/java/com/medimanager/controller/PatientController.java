@@ -86,6 +86,9 @@ public class PatientController {
     private Button auditLogButton;
 
     @FXML
+    private Button logoutButton;
+
+    @FXML
     private Label statusLabel;
 
     private final PatientService patientService = new PatientService();
@@ -139,6 +142,7 @@ public class PatientController {
         deleteButton.setOnAction(event -> handleDeletePatient());
         prescriptionsButton.setOnAction(event -> handleViewPatientPrescriptions());
         auditLogButton.setOnAction(event -> handleOpenAuditLog());
+        logoutButton.setOnAction(event -> handleLogout());
 
         // Double-click to edit
         patientTableView.setRowFactory(tableView -> {
@@ -399,6 +403,26 @@ public class PatientController {
         } catch (IOException e) {
             showAlert(Alert.AlertType.ERROR, "Erreur",
                     "Impossible d'ouvrir le journal d'audit : " + e.getMessage());
+        }
+    }
+
+    private void handleLogout() {
+        try {
+            com.medimanager.service.SessionManager.getInstance().clear();
+
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/LoginView.fxml"));
+            javafx.scene.Parent root = loader.load();
+
+            javafx.stage.Stage stage = (javafx.stage.Stage) logoutButton.getScene().getWindow();
+            stage.setTitle("MediQR - Connexion");
+            stage.setScene(new javafx.scene.Scene(root));
+            stage.setMinWidth(400);
+            stage.setMinHeight(400);
+            stage.setResizable(false);
+            stage.centerOnScreen();
+        } catch (IOException e) {
+            showAlert(Alert.AlertType.ERROR, "Erreur",
+                    "Impossible de retourner à l'écran de connexion : " + e.getMessage());
         }
     }
 

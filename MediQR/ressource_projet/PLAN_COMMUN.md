@@ -51,11 +51,11 @@
 ### Login / Gestion de rôles
 | Fonctionnalité | Statut | Détail |
 |----------------|--------|--------|
-| **Écran de login** | ❌ Absent | Pas d'authentification au démarrage |
-| **Gestion de rôles** | ❌ Absente | Pas de distinction Doctor / Pharmacist / Patient |
-| **Sécurité par session** | ❌ Absente | Aucune vérification d'identité |
+| **Écran de login** | ✅ Fonctionnel | AuthService + LoginView + redirection par rôle |
+| **Gestion de rôles** | ✅ Fonctionnelle | DOCTOR → PatientView, PHARMACIST → ScanView, PATIENT → lookup NISS |
+| **Sécurité par session** | ✅ Fonctionnelle | SessionManager thread-safe, logout dans MenuBar |
 
-> L'application démarre directement sur le Dashboard sans aucune authentification. Toutes les vues sont accessibles librement depuis la sidebar.
+> L'application démarre sur l'écran de login. Les patients peuvent aussi accéder à leurs ordonnances sans mot de passe via leur numéro de sécurité sociale.
 
 ---
 
@@ -71,12 +71,12 @@
 | 4 | Générer un code QR | Moyenne | ✅ Terminé |
 | 5 | Scanner le QR code | Moyenne | ✅ Terminé |
 | 6 | Journal d'audit | Moyenne | ✅ Terminé |
-| 7 | **Système de login** | **Haute** | ⏳ **Semaine 3** |
+| 7 | **Système de login** | **Haute** | ✅ **Terminé** |
 
 **Interface pour Elias :**
 - getPatientBySSN() : Retourne un patient ✅
 - patientExists() : Vérifie existence ✅
-- SessionManager.getCurrentUser() : Retourne l'utilisateur connecté ⏳
+- SessionManager.getCurrentUser() : Retourne l'utilisateur connecté ✅
 
 ### Elias - Module Prescription + Validation
 
@@ -110,7 +110,7 @@
 |---------|------|-------|----------|
 | S1 | ✅ Patient CRUD + UI | — | Terminé dans les temps |
 | S2 | ✅ QR Code + Scan<br>⏳ Audit reste à faire | — | QR Code et Scan terminés, Audit en attente |
-| **Reste à faire** | AuditService ✅<br>Polissage qualité (logger, commentaires, exceptions)<br>**Login / gestion de rôles** ⏳ **S3 - Adem**<br>Compléter les vues vides (Doctor, Pharmacist, Medicine, Dashboard) | Prescription ✅<br>Validation ✅<br>Anti-fraude ✅<br>**Intégration login dans modules Elias** ⏳ **S3 - Elias** | Dépend des avancées d'Elias |
+| **S3** | **Login core (Adem)** ✅<br>PasswordHasher, AuthService, SessionManager<br>LoginView, PatientLookupView<br>MenuBar + logout, redirections rôles<br><br>**Intégration login (Elias)** ⏳<br>Remplacer RPPS hardcodé par SessionManager<br>Ajouter role guards dans PrescriptionFormController | — | En attente intégration Elias |
 
 ---
 

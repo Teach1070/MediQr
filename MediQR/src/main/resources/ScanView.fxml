@@ -25,6 +25,8 @@
                            promptText="Scannez un QR code avec la douchette USB..." />
                 <Button fx:id="loadFileButton" prefHeight="32.0" text="Charger depuis un fichier" />
                 <Button fx:id="clearButton" prefHeight="32.0" text="Effacer" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Button fx:id="logoutButton" prefHeight="32.0" text="🚪 Déconnexion" />
             </HBox>
 
             <ImageView fx:id="previewImageView"

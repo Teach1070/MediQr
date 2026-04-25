@@ -31,15 +31,16 @@ public class MainApp extends Application {
             }
         }));
 
-        // Load the patient list view
-        FXMLLoader loader = new FXMLLoader(getClass().getResource("/PatientView.fxml"));
+        // Load the login view
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("/LoginView.fxml"));
         Parent root = loader.load();
 
         Scene scene = new Scene(root);
-        primaryStage.setTitle("MediQR - Gestion des Patients");
+        primaryStage.setTitle("MediQR - Connexion");
         primaryStage.setScene(scene);
-        primaryStage.setMinWidth(900);
-        primaryStage.setMinHeight(600);
+        primaryStage.setMinWidth(400);
+        primaryStage.setMinHeight(400);
+        primaryStage.setResizable(false);
         primaryStage.show();
     }
 

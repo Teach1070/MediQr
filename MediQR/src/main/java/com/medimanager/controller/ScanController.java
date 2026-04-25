@@ -55,6 +55,9 @@ public class ScanController {
     private Button clearButton;
 
     @FXML
+    private Button logoutButton;
+
+    @FXML
     private VBox resultContainer;
 
     @FXML
@@ -162,6 +165,7 @@ public class ScanController {
     private void setupEventHandlers() {
         loadFileButton.setOnAction(event -> handleLoadFromFile());
         clearButton.setOnAction(event -> handleClear());
+        logoutButton.setOnAction(event -> handleLogout());
         scanInputField.setOnAction(event -> handleScanInput());
     }
 
@@ -416,8 +420,29 @@ public class ScanController {
      *
      * @return the current user id, or "UNKNOWN_PHARMACIST" if no user is logged in
      */
+    private void handleLogout() {
+        try {
+            com.medimanager.service.SessionManager.getInstance().clear();
+
+            javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(getClass().getResource("/LoginView.fxml"));
+            javafx.scene.Parent root = loader.load();
+
+            javafx.stage.Stage stage = (javafx.stage.Stage) logoutButton.getScene().getWindow();
+            stage.setTitle("MediQR - Connexion");
+            stage.setScene(new javafx.scene.Scene(root));
+            stage.setMinWidth(400);
+            stage.setMinHeight(400);
+            stage.setResizable(false);
+            stage.centerOnScreen();
+        } catch (Exception e) {
+            showError("Erreur", "Impossible de retourner à l'écran de connexion : " + e.getMessage());
+        }
+    }
+
     private String getCurrentUserId() {
-        return "UNKNOWN_PHARMACIST";
+        return java.util.Optional.ofNullable(
+                com.medimanager.service.SessionManager.getInstance().getCurrentUserId()
+        ).orElse("UNKNOWN_PHARMACIST");
     }
 
     private record DisplayData(Patient patient, Doctor doctor, ObservableList<MedicineRow> rows) {

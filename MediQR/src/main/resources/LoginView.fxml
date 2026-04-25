@@ -8,19 +8,34 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<VBox alignment="CENTER" spacing="20.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.medimanager.controller.LoginController">
+<VBox alignment="CENTER" spacing="16.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.medimanager.controller.LoginController">
    <padding>
-      <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+      <Insets bottom="32.0" left="32.0" right="32.0" top="32.0" />
    </padding>
    <children>
       <Label text="MediQR">
          <font>
-            <Font name="System Bold" size="24.0" />
+            <Font name="System Bold" size="28.0" />
          </font>
       </Label>
-      <Label text="Connexion" />
-      <TextField fx:id="emailField" promptText="Email" />
-      <PasswordField fx:id="passwordField" promptText="Mot de passe" />
-      <Button fx:id="loginButton" text="Se connecter" />
+      <Label text="Connexion" textFill="#666666">
+         <font>
+            <Font size="14.0" />
+         </font>
+      </Label>
+      <TextField fx:id="emailField" promptText="Email" prefWidth="280.0" />
+      <PasswordField fx:id="passwordField" promptText="Mot de passe" prefWidth="280.0" />
+      <Label fx:id="errorLabel" text=" " textFill="#c62828" wrapText="true" maxWidth="280.0">
+         <font>
+            <Font size="12.0" />
+         </font>
+      </Label>
+      <Button fx:id="loginButton" text="Se connecter" prefWidth="280.0" defaultButton="true" />
+      <Label text="— OU —" textFill="#888888">
+         <font>
+            <Font size="12.0" />
+         </font>
+      </Label>
+      <Button fx:id="patientButton" text="Je suis un patient — Voir mes ordonnances" prefWidth="280.0" style="-fx-background-color: transparent; -fx-text-fill: #1976d2; -fx-cursor: hand;" />
    </children>
 </VBox>

@@ -72,6 +72,7 @@
                 <Button fx:id="deleteButton" text="Supprimer" style="-fx-base: #c62828;"/>
                 <Button fx:id="prescriptionsButton" text="📋 Prescriptions"/>
                 <Button fx:id="auditLogButton" text="📋 Journal d'audit"/>
+                <Button fx:id="logoutButton" text="🚪 Déconnexion" style="-fx-base: #666666;"/>
             </children>
         </HBox>
     </bottom>
