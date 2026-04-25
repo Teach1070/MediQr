@@ -260,11 +260,11 @@ Système d'authentification et gestion de sessions
 - Supporter les rôles : DOCTOR, PHARMACIST, ADMIN, PATIENT
 
 **Checklist Jour 1 (S3)** :
-- [ ] Implémenter PasswordHasher (PBKDF2 ou BCrypt)
-- [ ] Créer AuthService avec login/logout
-- [ ] Créer SessionManager avec user connecté + rôle
-- [ ] Tests unitaires AuthService
-- [ ] **COMMIT**
+- [x] Implémenter PasswordHasher (PBKDF2 avec HMAC-SHA256)
+- [x] Créer AuthService avec login/logout
+- [x] Créer SessionManager avec user connecté + rôle
+- [x] Tests unitaires AuthService + PasswordHasher
+- [x] **COMMIT**
 
 ---
 
