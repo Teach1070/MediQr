@@ -1,7 +1,9 @@
 package com.medimanager.controller;
 
 import com.medimanager.model.Patient;
+import com.medimanager.model.UserRole;
 import com.medimanager.service.PatientService;
+import com.medimanager.service.SessionManager;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -248,6 +250,12 @@ public class PatientController {
     }
 
     private void handleNewPrescription() {
+        if (!SessionManager.getInstance().hasRole(UserRole.DOCTOR)) {
+            showAlert(Alert.AlertType.ERROR, "Acces refuse",
+                    "Seul un medecin connecte peut creer une prescription.");
+            return;
+        }
+
         Patient selected = patientTableView.getSelectionModel().getSelectedItem();
 
         try {
@@ -258,7 +266,6 @@ public class PatientController {
             if (selected != null) {
                 controller.setPreferredPatientSsn(selected.getSocialSecurityNumber());
             }
-            controller.setPreferredDoctorRpps("12345678901");
 
             Dialog<ButtonType> dialog = new Dialog<>();
             dialog.setDialogPane(dialogPane);

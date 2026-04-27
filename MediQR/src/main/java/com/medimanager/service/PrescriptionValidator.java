@@ -5,6 +5,8 @@ import com.medimanager.model.AlertSeverity;
 import com.medimanager.model.DoctorVerificationStatus;
 import com.medimanager.model.Prescription;
 import com.medimanager.model.PrescriptionStatus;
+import com.medimanager.model.User;
+import com.medimanager.model.UserRole;
 import com.medimanager.model.ValidationResult;
 import com.medimanager.repository.PrescriptionRepository;
 
@@ -77,7 +79,7 @@ public class PrescriptionValidator {
 
         String cleanedJustification = justification.trim();
         validationResult.markAcceptedDespiteAlerts(cleanedJustification);
-        auditService.logPrescriptionValidationOverride(pharmacistRpps, validationResult, cleanedJustification);
+        auditService.logPrescriptionValidationOverride(resolvePharmacistUserId(pharmacistRpps), validationResult, cleanedJustification);
     }
 
     public void rejectDispensation(ValidationResult validationResult,
@@ -91,7 +93,7 @@ public class PrescriptionValidator {
                 ? "Refus pharmacien sans justification complementaire"
                 : reason.trim();
 
-        auditService.logPrescriptionValidationRejected(pharmacistRpps, validationResult, cleanedReason);
+        auditService.logPrescriptionValidationRejected(resolvePharmacistUserId(pharmacistRpps), validationResult, cleanedReason);
     }
 
     private void validateDoctor(Prescription prescription, ValidationResult result) {
@@ -156,5 +158,18 @@ public class PrescriptionValidator {
                     "Le patient reference n'existe pas."
             ));
         }
+    }
+
+    private String resolvePharmacistUserId(String pharmacistRpps) {
+        if (pharmacistRpps != null && !pharmacistRpps.isBlank()) {
+            return pharmacistRpps.trim();
+        }
+
+        return SessionManager.getInstance().getCurrentUser()
+                .filter(user -> user.hasRole(UserRole.PHARMACIST))
+                .map(User::getId)
+                .orElseThrow(() -> new IllegalStateException(
+                        "Aucun pharmacien connecte n'est disponible pour journaliser la validation."
+                ));
     }
 }

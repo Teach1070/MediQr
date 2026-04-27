@@ -154,6 +154,18 @@ class AuditServiceTest {
     }
 
     @Test
+    void logDispensationCreated_writesAuditEntry() throws Exception {
+        Prescription prescription = new Prescription();
+        prescription.setId(1);
+        prescription.setNumber("RX-2025-000001");
+
+        auditService.logDispensationCreated("98765432101", prescription, "Dispensation complete");
+        flushExecutor();
+
+        assertEquals(1, countAuditEntries("DISPENSATION_CREATED"));
+    }
+
+    @Test
     void auditLog_doesNotThrowWhenRepositoryFails() throws Exception {
         // Simulate a repository that always fails
         AuditRepository failingRepo = new AuditRepository() {

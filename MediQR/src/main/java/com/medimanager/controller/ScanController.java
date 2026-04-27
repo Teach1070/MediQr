@@ -4,12 +4,18 @@ import com.medimanager.model.Doctor;
 import com.medimanager.model.Patient;
 import com.medimanager.model.Prescription;
 import com.medimanager.model.PrescriptionItem;
+import com.medimanager.model.User;
+import com.medimanager.model.UserRole;
+import com.medimanager.model.ValidationResult;
+import com.medimanager.service.DispensationService;
 import com.medimanager.service.DoctorService;
 import com.medimanager.service.MedicineService;
 import com.medimanager.service.PatientService;
 import com.medimanager.service.PrescriptionService;
 import com.medimanager.service.AuditService;
+import com.medimanager.service.PrescriptionValidator;
 import com.medimanager.service.QRCodeService;
+import com.medimanager.service.SessionManager;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -17,9 +23,15 @@ import javafx.collections.ObservableList;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
@@ -53,6 +65,12 @@ public class ScanController {
 
     @FXML
     private Button clearButton;
+
+    @FXML
+    private Button validateButton;
+
+    @FXML
+    private Button dispenseButton;
 
     @FXML
     private Button logoutButton;
@@ -120,6 +138,9 @@ public class ScanController {
     private final DoctorService doctorService = new DoctorService();
     private final MedicineService medicineService = new MedicineService();
     private final AuditService auditService = new AuditService();
+    private final PrescriptionValidator prescriptionValidator = new PrescriptionValidator();
+    private final DispensationService dispensationService = new DispensationService();
+    private final SessionManager sessionManager = SessionManager.getInstance();
 
     private final ObservableList<MedicineRow> medicineRows = FXCollections.observableArrayList();
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
@@ -137,13 +158,18 @@ public class ScanController {
      * &lt; 30 ms intervals, while a human types much slower.
      */
     private static final long SCAN_TIMEOUT_MS = 80;
+    private Prescription currentPrescription;
+    private ValidationResult currentValidationResult;
+    private boolean validationAcceptedForDispense;
 
     @FXML
     public void initialize() {
         setupTableColumns();
         medicinesTableView.setItems(medicineRows);
         setupEventHandlers();
+        resetValidationState();
         installGlobalScanListener();
+        enforcePharmacistGuard();
         javafx.application.Platform.runLater(() -> scanInputField.requestFocus());
     }
 
@@ -165,6 +191,8 @@ public class ScanController {
     private void setupEventHandlers() {
         loadFileButton.setOnAction(event -> handleLoadFromFile());
         clearButton.setOnAction(event -> handleClear());
+        validateButton.setOnAction(event -> handleValidatePrescription());
+        dispenseButton.setOnAction(event -> handleDispensePrescription());
         logoutButton.setOnAction(event -> handleLogout());
         scanInputField.setOnAction(event -> handleScanInput());
     }
@@ -254,6 +282,10 @@ public class ScanController {
      * Central entry-point for any scanned or manually-entered QR data.
      */
     private void processScan(String qrData) {
+        if (!ensurePharmacistAccess()) {
+            return;
+        }
+
         qrData = qrCodeService.normalizeScannedData(qrData);
 
         if (qrData == null || qrData.isEmpty()) {
@@ -272,6 +304,10 @@ public class ScanController {
     }
 
     private void handleLoadFromFile() {
+        if (!ensurePharmacistAccess()) {
+            return;
+        }
+
         FileChooser chooser = new FileChooser();
         chooser.setTitle("Sélectionner une image QR Code");
         chooser.getExtensionFilters().add(
@@ -302,6 +338,8 @@ public class ScanController {
         resultContainer.setVisible(false);
         medicineRows.clear();
         scanInputField.clear();
+        currentPrescription = null;
+        resetValidationState();
         scanInputField.requestFocus();
     }
 
@@ -324,6 +362,8 @@ public class ScanController {
                         "QR Code lu : " + qrData + "\n\nAucune prescription correspondante n'existe en base de données.");
             } else {
                 auditService.logQrCodeScanned(getCurrentUserId(), prescription.getNumber(), true);
+                currentPrescription = prescription;
+                resetValidationState();
                 displayPrescriptionAsync(prescription);
             }
             scanInputField.requestFocus();
@@ -331,6 +371,7 @@ public class ScanController {
 
         task.setOnFailed(event -> {
             scanInputField.setDisable(false);
+            auditService.logQrCodeScanned(getCurrentUserId(), qrData, false);
             showError("Erreur", "Données lues : " + qrData + "\n\n" + task.getException().getMessage());
             scanInputField.requestFocus();
         });
@@ -404,6 +445,8 @@ public class ScanController {
 
             // Medicines
             medicineRows.setAll(data.rows());
+            validateButton.setDisable(false);
+            dispenseButton.setDisable(true);
         });
 
         task.setOnFailed(event -> {
@@ -413,13 +456,6 @@ public class ScanController {
         new Thread(task).start();
     }
 
-    /**
-     * Returns the identifier of the currently authenticated pharmacist.
-     * <p>
-     * TODO: Replace with real session management once login is implemented.
-     *
-     * @return the current user id, or "UNKNOWN_PHARMACIST" if no user is logged in
-     */
     private void handleLogout() {
         try {
             com.medimanager.service.SessionManager.getInstance().clear();
@@ -440,9 +476,176 @@ public class ScanController {
     }
 
     private String getCurrentUserId() {
-        return java.util.Optional.ofNullable(
-                com.medimanager.service.SessionManager.getInstance().getCurrentUserId()
-        ).orElse("UNKNOWN_PHARMACIST");
+        return sessionManager.getCurrentUser()
+                .filter(user -> user.hasRole(UserRole.PHARMACIST))
+                .map(User::getId)
+                .orElse(null);
+    }
+
+    private void handleValidatePrescription() {
+        if (!ensurePharmacistAccess()) {
+            return;
+        }
+        if (currentPrescription == null) {
+            showError("Validation impossible", "Aucune prescription n'est actuellement chargée.");
+            return;
+        }
+
+        currentValidationResult = prescriptionValidator.validateForDispensation(currentPrescription);
+        validationAcceptedForDispense = false;
+
+        if (!currentValidationResult.hasAlerts()) {
+            validationAcceptedForDispense = true;
+            dispenseButton.setDisable(false);
+            showInfo("Validation", "Prescription validée. Vous pouvez maintenant dispenser les médicaments.");
+            return;
+        }
+
+        validationAcceptedForDispense = showValidationAlertsDialog();
+        dispenseButton.setDisable(!validationAcceptedForDispense);
+    }
+
+    private void handleDispensePrescription() {
+        if (!ensurePharmacistAccess()) {
+            return;
+        }
+        if (currentPrescription == null) {
+            showError("Dispensation impossible", "Aucune prescription n'est actuellement chargée.");
+            return;
+        }
+        if (!validationAcceptedForDispense) {
+            handleValidatePrescription();
+            if (!validationAcceptedForDispense) {
+                return;
+            }
+        }
+
+        try {
+            dispensationService.dispenseRemaining(
+                    currentPrescription.getNumber(),
+                    getCurrentUserId(),
+                    "Dispensation effectuée après scan et validation pharmacien"
+            );
+            Prescription refreshedPrescription = prescriptionService.getPrescriptionByNumber(currentPrescription.getNumber());
+            auditService.logDispensationCreated(
+                    getCurrentUserId(),
+                    refreshedPrescription,
+                    "Dispensation complète effectuée pour " + currentPrescription.getNumber()
+            );
+            currentPrescription = refreshedPrescription;
+            currentValidationResult = null;
+            validationAcceptedForDispense = false;
+            displayPrescriptionAsync(refreshedPrescription);
+            showInfo("Dispensation", "Les médicaments restants ont été dispensés avec succès.");
+        } catch (RuntimeException e) {
+            showError("Dispensation impossible", e.getMessage());
+        }
+    }
+
+    private boolean showValidationAlertsDialog() {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Alertes pharmacien");
+        dialog.setHeaderText("Des alertes ont été détectées pour cette prescription.");
+
+        ButtonType rejectButton = new ButtonType("Refuser", ButtonBar.ButtonData.CANCEL_CLOSE);
+        ButtonType acceptButton = new ButtonType("Accepter malgré les alertes", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(rejectButton, acceptButton);
+
+        ListView<com.medimanager.model.Alert> popupAlerts =
+                new ListView<>(FXCollections.observableArrayList(currentValidationResult.getAlerts()));
+        popupAlerts.setPrefHeight(180);
+        popupAlerts.setCellFactory(listView -> new ListCell<>() {
+            @Override
+            protected void updateItem(com.medimanager.model.Alert item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setStyle("");
+                    return;
+                }
+                setText("[" + item.getSeverity() + "] " + item.getMessage());
+                setStyle("-fx-text-fill: #b71c1c; -fx-font-weight: bold;");
+            }
+        });
+
+        TextArea justificationArea = new TextArea();
+        justificationArea.setPromptText("Justification obligatoire si vous acceptez malgré les alertes.");
+        justificationArea.setWrapText(true);
+        justificationArea.setPrefRowCount(4);
+
+        VBox content = new VBox(10,
+                new Label("Prescription : " + currentPrescription.getNumber()),
+                popupAlerts,
+                new Label("Justification"),
+                justificationArea
+        );
+        dialog.getDialogPane().setContent(content);
+
+        java.util.Optional<ButtonType> result = dialog.showAndWait();
+        if (result.isEmpty()) {
+            return false;
+        }
+
+        if (result.get() == acceptButton) {
+            try {
+                prescriptionValidator.acceptDespiteAlerts(
+                        currentValidationResult,
+                        getCurrentUserId(),
+                        justificationArea.getText()
+                );
+                showInfo("Validation", "Validation acceptée. La justification a été enregistrée.");
+                return true;
+            } catch (RuntimeException e) {
+                showError("Justification requise", e.getMessage());
+                return showValidationAlertsDialog();
+            }
+        }
+
+        prescriptionValidator.rejectDispensation(
+                currentValidationResult,
+                getCurrentUserId(),
+                justificationArea.getText()
+        );
+        showInfo("Validation", "La prescription a été refusée et le refus a été journalisé.");
+        return false;
+    }
+
+    private void enforcePharmacistGuard() {
+        if (ensurePharmacistAccessSilently()) {
+            return;
+        }
+        scanInputField.setDisable(true);
+        loadFileButton.setDisable(true);
+        clearButton.setDisable(true);
+        validateButton.setDisable(true);
+        dispenseButton.setDisable(true);
+        javafx.application.Platform.runLater(() -> showError(
+                "Accès refusé",
+                "Seul un pharmacien connecté peut scanner, valider et dispenser une prescription."
+        ));
+    }
+
+    private boolean ensurePharmacistAccess() {
+        if (ensurePharmacistAccessSilently()) {
+            return true;
+        }
+        showError("Accès refusé", "Aucun pharmacien connecté n'est disponible pour cette action.");
+        return false;
+    }
+
+    private boolean ensurePharmacistAccessSilently() {
+        return sessionManager.hasRole(UserRole.PHARMACIST) && getCurrentUserId() != null;
+    }
+
+    private void resetValidationState() {
+        currentValidationResult = null;
+        validationAcceptedForDispense = false;
+        if (validateButton != null) {
+            validateButton.setDisable(true);
+        }
+        if (dispenseButton != null) {
+            dispenseButton.setDisable(true);
+        }
     }
 
     private record DisplayData(Patient patient, Doctor doctor, ObservableList<MedicineRow> rows) {
@@ -474,6 +677,14 @@ public class ScanController {
         medicineRows.clear();
 
         javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
+    private void showInfo(String title, String message) {
+        javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.INFORMATION);
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);

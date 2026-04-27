@@ -347,7 +347,9 @@ public class PatientService {
      * @return the current user id, or "SYSTEM" if no user is logged in
      */
     private String getCurrentUserId() {
-        return "SYSTEM";
+        return SessionManager.getInstance().getCurrentUserId() != null
+                ? SessionManager.getInstance().getCurrentUserId()
+                : "SYSTEM";
     }
 
     private String cleanSSN(String ssn) {

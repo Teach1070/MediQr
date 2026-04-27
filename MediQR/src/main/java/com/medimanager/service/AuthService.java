@@ -18,12 +18,17 @@ import java.sql.SQLException;
 public class AuthService {
 
     private final AuthRepository authRepository;
+    private final AuditService auditService;
 
     /**
      * Default constructor.
      */
     public AuthService() {
-        this(new AuthRepository());
+        this(new AuthRepository(), new AuditService());
+    }
+
+    AuthService(AuthRepository authRepository) {
+        this(authRepository, new AuditService());
     }
 
     /**
@@ -31,8 +36,9 @@ public class AuthService {
      *
      * @param authRepository the authentication repository
      */
-    AuthService(AuthRepository authRepository) {
+    AuthService(AuthRepository authRepository, AuditService auditService) {
         this.authRepository = authRepository;
+        this.auditService = auditService;
     }
 
     /**
@@ -70,6 +76,7 @@ public class AuthService {
             }
 
             SessionManager.getInstance().setCurrentUser(result.getUser());
+            auditService.logLogin(result.getUser().getId(), result.getUser().getRole().name());
             return result.getUser();
 
         } catch (SQLException e) {
@@ -81,6 +88,8 @@ public class AuthService {
      * Logs out the currently authenticated user.
      */
     public void logout() {
+        SessionManager.getInstance().getCurrentUser()
+                .ifPresent(user -> auditService.logLogout(user.getId(), user.getRole().name()));
         SessionManager.getInstance().clear();
     }
 

@@ -39,6 +39,7 @@ public class AuditService {
     private static final String ACTION_QR_SCANNED = "QR_SCANNED";
     private static final String ACTION_VALIDATION_OVERRIDE = "VALIDATION_OVERRIDE";
     private static final String ACTION_VALIDATION_REJECTED = "VALIDATION_REJECTED";
+    private static final String ACTION_DISPENSATION_CREATED = "DISPENSATION_CREATED";
 
     private static final String ENTITY_PATIENT = "PATIENT";
     private static final String ENTITY_PRESCRIPTION = "PRESCRIPTION";
@@ -240,6 +241,19 @@ public class AuditService {
                 ENTITY_PRESCRIPTION,
                 prescription == null || prescription.getId() == null ? null : String.valueOf(prescription.getId()),
                 details);
+    }
+
+    public void logDispensationCreated(String pharmacistRpps,
+                                       Prescription prescription,
+                                       String details) {
+        if (prescription == null || prescription.getNumber() == null) {
+            return;
+        }
+        String finalDetails = details == null || details.isBlank()
+                ? "Dispensation created for prescription: " + prescription.getNumber()
+                : details;
+        submit(pharmacistRpps, USER_TYPE_PHARMACIST, ACTION_DISPENSATION_CREATED,
+                ENTITY_PRESCRIPTION, prescription.getNumber(), finalDetails);
     }
 
     /**

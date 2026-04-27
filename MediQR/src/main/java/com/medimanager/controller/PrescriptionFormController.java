@@ -5,12 +5,15 @@ import com.medimanager.model.Medicine;
 import com.medimanager.model.Patient;
 import com.medimanager.model.Prescription;
 import com.medimanager.model.PrescriptionItem;
+import com.medimanager.model.User;
+import com.medimanager.model.UserRole;
 import com.medimanager.service.DoctorService;
 import com.medimanager.service.MedicineService;
 import com.medimanager.service.PatientService;
 import com.medimanager.service.AuditService;
 import com.medimanager.service.PrescriptionService;
 import com.medimanager.service.QRCodeService;
+import com.medimanager.service.SessionManager;
 import javafx.collections.FXCollections;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
@@ -75,12 +78,12 @@ public class PrescriptionFormController {
     private final PrescriptionService prescriptionService = new PrescriptionService();
     private final QRCodeService qrCodeService = new QRCodeService();
     private final AuditService auditService = new AuditService();
+    private final SessionManager sessionManager = SessionManager.getInstance();
 
     private final List<MedicineRow> medicineRows = new ArrayList<>();
 
     private boolean saveClicked;
     private Prescription createdPrescription;
-    private String preferredDoctorRpps;
     private String preferredPatientSsn;
     private List<Medicine> cachedMedicines = List.of();
 
@@ -101,11 +104,6 @@ public class PrescriptionFormController {
 
     public static LocalDate calculateExpirationDate(LocalDate issueDate) {
         return issueDate == null ? null : issueDate.plusMonths(3);
-    }
-
-    public void setPreferredDoctorRpps(String preferredDoctorRpps) {
-        this.preferredDoctorRpps = preferredDoctorRpps;
-        selectPreferredDoctor();
     }
 
     public void setPreferredPatientSsn(String preferredPatientSsn) {
@@ -184,14 +182,12 @@ public class PrescriptionFormController {
             patientComboBox.setItems(FXCollections.observableArrayList(data.patients()));
             doctorComboBox.setItems(FXCollections.observableArrayList(data.doctors()));
             selectPreferredPatient();
-            selectPreferredDoctor();
+            selectLoggedDoctor();
             if (patientComboBox.getValue() == null && !data.patients().isEmpty()) {
                 patientComboBox.getSelectionModel().selectFirst();
             }
-            if (doctorComboBox.getValue() == null && !data.doctors().isEmpty()) {
-                doctorComboBox.getSelectionModel().selectFirst();
-            }
             addMedicineRow();
+            enforceDoctorSessionGuard();
         });
 
         task.setOnFailed(event -> {
@@ -205,14 +201,20 @@ public class PrescriptionFormController {
     private record ReferenceData(List<Patient> patients, List<Doctor> doctors, List<Medicine> medicines) {
     }
 
-    private void selectPreferredDoctor() {
-        if (preferredDoctorRpps == null || doctorComboBox == null) {
+    private void selectLoggedDoctor() {
+        String currentDoctorRpps = getCurrentDoctorRpps();
+        if (currentDoctorRpps == null || doctorComboBox == null) {
             return;
         }
         doctorComboBox.getItems().stream()
-                .filter(doctor -> preferredDoctorRpps.equals(doctor.getRpps()))
+                .filter(doctor -> currentDoctorRpps.equals(doctor.getRpps()))
                 .findFirst()
-                .ifPresent(doctor -> doctorComboBox.getSelectionModel().select(doctor));
+                .ifPresentOrElse(doctor -> {
+                    doctorComboBox.getSelectionModel().select(doctor);
+                    doctorComboBox.setDisable(true);
+                }, () -> validationMessageLabel.setText(
+                        "Le medecin connecte n'est pas disponible dans la liste des medecins actifs."
+                ));
     }
 
     private void selectPreferredPatient() {
@@ -238,6 +240,11 @@ public class PrescriptionFormController {
 
     private boolean validateAndSave() {
         validationMessageLabel.setText("");
+
+        if (!sessionManager.hasRole(UserRole.DOCTOR)) {
+            validationMessageLabel.setText("Seul un medecin connecte peut creer une prescription.");
+            return false;
+        }
 
         Patient patient = patientComboBox.getValue();
         Doctor doctor = doctorComboBox.getValue();
@@ -339,7 +346,7 @@ public class PrescriptionFormController {
 
     private void showSuccessAlert(Prescription createdPrescription) {
         Doctor selectedDoctor = doctorComboBox.getValue();
-        String doctorRpps = selectedDoctor != null ? selectedDoctor.getRpps() : "SYSTEM";
+        String doctorRpps = selectedDoctor != null ? selectedDoctor.getRpps() : getCurrentDoctorRpps();
         auditService.logQrCodeGenerated(doctorRpps, createdPrescription);
 
         javafx.scene.image.Image qrImage = generateQrCodeImage(createdPrescription);
@@ -407,6 +414,32 @@ public class PrescriptionFormController {
         alert.setHeaderText(null);
         alert.setContentText(message);
         alert.showAndWait();
+    }
+
+    private void enforceDoctorSessionGuard() {
+        boolean allowed = sessionManager.hasRole(UserRole.DOCTOR);
+        if (!allowed) {
+            validationMessageLabel.setText("Acces refuse : seul un medecin connecte peut creer une prescription.");
+        }
+
+        patientComboBox.setDisable(!allowed);
+        doctorComboBox.setDisable(true);
+        issueDatePicker.setDisable(!allowed);
+        globalCommentArea.setDisable(!allowed);
+        addMedicineLineButton.setDisable(!allowed);
+        medicationRowsContainer.setDisable(!allowed);
+
+        Node saveButton = dialogPane.lookupButton(saveButtonType);
+        if (saveButton != null) {
+            saveButton.setDisable(!allowed);
+        }
+    }
+
+    private String getCurrentDoctorRpps() {
+        return sessionManager.getCurrentUser()
+                .filter(user -> user.hasRole(UserRole.DOCTOR))
+                .map(User::getId)
+                .orElse(null);
     }
 
     private final class MedicineRow {
