@@ -131,6 +131,120 @@ public class DispensationService {
         }
     }
 
+    public static class ItemRequest {
+        public final int prescriptionItemId;
+        public final int quantity;
+
+        public ItemRequest(int prescriptionItemId, int quantity) {
+            this.prescriptionItemId = prescriptionItemId;
+            this.quantity = quantity;
+        }
+    }
+
+    public Dispensation dispenseItems(String prescriptionNumber,
+                                      String pharmacistRpps,
+                                      List<ItemRequest> requests,
+                                      String comment) {
+        if (prescriptionNumber == null || prescriptionNumber.isBlank()) {
+            throw new IllegalArgumentException("Le numero de prescription est obligatoire.");
+        }
+        if (pharmacistRpps == null || pharmacistRpps.isBlank()) {
+            throw new IllegalArgumentException("Le pharmacien connecte est obligatoire.");
+        }
+        if (requests == null || requests.isEmpty()) {
+            throw new IllegalArgumentException("Aucun medicament selectionne pour la dispensation.");
+        }
+
+        Prescription prescription = prescriptionService.getPrescriptionByNumber(prescriptionNumber);
+        if (prescription == null) {
+            throw new IllegalArgumentException("Prescription introuvable.");
+        }
+        if (prescription.getStatus() == PrescriptionStatus.DISPENSED) {
+            throw new IllegalArgumentException("Cette prescription a deja ete completement dispensee.");
+        }
+
+        List<PrescriptionItem> allItems = prescriptionService.getPrescriptionItems(prescription.getId());
+        if (allItems.isEmpty()) {
+            throw new IllegalArgumentException("Aucun medicament a dispenser pour cette prescription.");
+        }
+
+        for (ItemRequest req : requests) {
+            PrescriptionItem item = allItems.stream()
+                    .filter(i -> i.getId() == req.prescriptionItemId)
+                    .findFirst()
+                    .orElse(null);
+            if (item == null) {
+                throw new IllegalArgumentException("Medicament selectionne introuvable dans la prescription.");
+            }
+            if (req.quantity <= 0) {
+                throw new IllegalArgumentException("La quantite a dispenser doit etre superieure a 0.");
+            }
+            if (req.quantity > item.getRemainingQuantity()) {
+                throw new IllegalArgumentException("Quantite demandee superieure a la quantite restante pour un medicament.");
+            }
+        }
+
+        boolean previousAutoCommit;
+        try {
+            previousAutoCommit = connection.getAutoCommit();
+            connection.setAutoCommit(false);
+
+            boolean allItemsFullyDispensed = true;
+            for (PrescriptionItem item : allItems) {
+                int totalToDispense = requests.stream()
+                        .filter(r -> r.prescriptionItemId == item.getId())
+                        .mapToInt(r -> r.quantity)
+                        .sum();
+                if (item.getDispensedQuantity() + totalToDispense < item.getPrescribedQuantity()) {
+                    allItemsFullyDispensed = false;
+                    break;
+                }
+            }
+
+            Dispensation dispensation = new Dispensation();
+            dispensation.setPrescriptionId(prescription.getId());
+            dispensation.setPharmacistRpps(pharmacistRpps.trim());
+            dispensation.setDispensationDate(LocalDateTime.now());
+            dispensation.setType(allItemsFullyDispensed ? DispensationType.COMPLETE : DispensationType.PARTIAL);
+            dispensation.setComment(comment == null || comment.isBlank()
+                    ? "Dispensation effectuee depuis le module scan/validation"
+                    : comment.trim());
+            dispensationRepository.save(dispensation);
+
+            for (ItemRequest req : requests) {
+                PrescriptionItem item = allItems.stream()
+                        .filter(i -> i.getId() == req.prescriptionItemId)
+                        .findFirst()
+                        .orElseThrow();
+
+                item.setDispensedQuantity(item.getDispensedQuantity() + req.quantity);
+                prescriptionItemRepository.update(item);
+
+                DispensationItem dispensationItem = new DispensationItem();
+                dispensationItem.setDispensationId(dispensation.getId());
+                dispensationItem.setPrescriptionItemId(item.getId());
+                dispensationItem.setDispensedQuantity(req.quantity);
+                dispensationItemRepository.save(dispensationItem);
+            }
+
+            boolean prescriptionFullyDispensed = allItems.stream()
+                    .allMatch(item -> item.getDispensedQuantity() >= item.getPrescribedQuantity());
+            prescription.setStatus(prescriptionFullyDispensed ? PrescriptionStatus.DISPENSED : PrescriptionStatus.PARTIALLY_DISPENSED);
+            prescriptionRepository.update(prescription);
+
+            connection.commit();
+            connection.setAutoCommit(previousAutoCommit);
+            return dispensation;
+        } catch (Exception e) {
+            rollbackQuietly();
+            restoreAutoCommitQuietly();
+            if (e instanceof IllegalArgumentException illegalArgumentException) {
+                throw illegalArgumentException;
+            }
+            throw new RuntimeException("Echec de la dispensation", e);
+        }
+    }
+
     private void restoreAutoCommitQuietly() {
         try {
             connection.setAutoCommit(true);

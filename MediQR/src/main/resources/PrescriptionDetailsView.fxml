@@ -52,7 +52,6 @@
                         </VBox>
                         <HBox alignment="CENTER_RIGHT" spacing="10.0" HBox.hgrow="ALWAYS">
                             <children>
-                                <Button fx:id="printButton" text="Imprimer" onAction="#handlePrint"/>
                                 <Button fx:id="viewQrButton" text="Voir QR" onAction="#handleViewQr"/>
                                 <Button fx:id="viewPatientHistoryButton" text="Voir historique patient"
                                         onAction="#handleViewPatientHistory"/>

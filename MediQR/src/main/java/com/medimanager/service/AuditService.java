@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
+import java.util.logging.Logger;
 
 /**
  * Service responsible for logging all significant actions in the system.
@@ -24,6 +25,8 @@ import java.util.stream.Collectors;
  * @version 1.0
  */
 public class AuditService {
+
+    private static final Logger LOGGER = Logger.getLogger(AuditService.class.getName());
 
     private static final String USER_TYPE_PHARMACIST = "PHARMACIST";
     private static final String USER_TYPE_DOCTOR = "DOCTOR";
@@ -266,7 +269,7 @@ public class AuditService {
         try {
             return auditRepository.findRecent(limit);
         } catch (SQLException e) {
-            System.err.println("Failed to load audit logs: " + e.getMessage());
+            LOGGER.severe("Failed to load audit logs: " + e.getMessage());
             return new ArrayList<>();
         }
     }
@@ -287,7 +290,7 @@ public class AuditService {
             } catch (SQLException e) {
                 // Audit failures must never break the main application flow.
                 // In production this would be sent to a secondary logger.
-                System.err.println("Audit log failure: " + e.getMessage());
+                LOGGER.severe("Audit log failure: " + e.getMessage());
             }
         });
     }

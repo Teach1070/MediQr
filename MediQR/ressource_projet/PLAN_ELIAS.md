@@ -193,12 +193,12 @@ Intégration du système de login dans les modules prescriptions
 - Commentaire global
 
 **Checklist Jour 1 (S2)** :
-- [ ] Créer la vue détails prescription
-- [ ] Créer PrescriptionDetailsController
-- [ ] Afficher tous les champs
-- [ ] Lister les médicaments
-- [ ] Boutons d'action fonctionnels
-- [ ] **COMMIT**
+- [x] Créer la vue détails prescription
+- [x] Créer PrescriptionDetailsController
+- [x] Afficher tous les champs
+- [x] Lister les médicaments
+- [x] Boutons d'action fonctionnels
+- [x] **COMMIT**
 
 ---
 
@@ -219,12 +219,12 @@ Intégration du système de login dans les modules prescriptions
 - **SUSPICIOUS** - Dans liste suspects (optionnel)
 
 **Checklist Jour 2 (S2)** :
-- [ ] Créer DoctorVerificationService
-- [ ] Implémenter la vérification de format RPPS
-- [ ] Implémenter la vérification d'existence
-- [ ] Implémenter la vérification de statut actif
-- [ ] Test : médecin valide, invalide, inconnu
-- [ ] **COMMIT**
+- [x] Créer DoctorVerificationService
+- [x] Implémenter la vérification de format RPPS
+- [x] Implémenter la vérification d'existence
+- [x] Implémenter la vérification de statut actif
+- [x] Test : médecin valide, invalide, inconnu
+- [x] **COMMIT**
 
 ---
 
@@ -251,13 +251,13 @@ Intégration du système de login dans les modules prescriptions
 - Bouton Accepter malgré les risques (avec justification)
 
 **Checklist Jour 3 (S2)** :
-- [ ] Créer PrescriptionValidator
-- [ ] Créer les classes Alert et ValidationResult
-- [ ] Implémenter toutes les vérifications
-- [ ] Créer UI popup alertes
-- [ ] Gérer cas "accepter malgré tout"
-- [ ] Enregistrer justification dans audit
-- [ ] **COMMIT**
+- [x] Créer PrescriptionValidator
+- [x] Créer les classes Alert et ValidationResult
+- [x] Implémenter toutes les vérifications
+- [x] Créer UI popup alertes
+- [x] Gérer cas "accepter malgré tout"
+- [x] Enregistrer justification dans audit
+- [x] **COMMIT**
 
 ---
 
@@ -275,12 +275,12 @@ Intégration du système de login dans les modules prescriptions
 - Vue dispensation (sélection médicaments + quantités)
 
 **Checklist Jour 4 (S2)** :
-- [ ] Créer DispensationRepository
-- [ ] Créer DispensationService
-- [ ] Créer DispensationController
-- [ ] UI dispensation (choix médicaments + quantités)
-- [ ] Gérer dispensation partielle vs totale
-- [ ] **COMMIT**
+- [x] Créer DispensationRepository
+- [x] Créer DispensationService
+- [x] Créer DispensationController
+- [x] UI dispensation (choix médicaments + quantités)
+- [x] Gérer dispensation partielle vs totale
+- [x] **COMMIT**
 
 ---
 
@@ -321,10 +321,10 @@ Intégration du système de login dans les modules prescriptions
 - Bloquer la création de prescription si l'utilisateur n'est pas un DOCTOR
 
 **Checklist Jour 1 (S3)** :
-- [ ] SessionManager injecté dans PrescriptionFormController
-- [ ] RPPS récupéré dynamiquement depuis la session
-- [ ] Guard : seul DOCTOR peut créer une prescription
-- [ ] **COMMIT**
+- [x] SessionManager injecté dans PrescriptionFormController
+- [x] RPPS récupéré dynamiquement depuis la session
+- [x] Guard : seul DOCTOR peut créer une prescription
+- [x] **COMMIT**
 
 ---
 
@@ -338,11 +338,11 @@ Intégration du système de login dans les modules prescriptions
 - Logger les scans avec l'ID réel du pharmacien connecté
 
 **Checklist Jour 2 (S3)** :
-- [ ] SessionManager injecté dans ScanController
-- [ ] Pharmacien ID récupéré dynamiquement
-- [ ] Guard : seul PHARMACIST peut scanner/valider
-- [ ] Audit logs utilisent le vrai user ID
-- [ ] **COMMIT**
+- [x] SessionManager injecté dans ScanController
+- [x] Pharmacien ID récupéré dynamiquement
+- [x] Guard : seul PHARMACIST peut scanner/valider
+- [x] Audit logs utilisent le vrai user ID
+- [x] **COMMIT**
 
 ---
 

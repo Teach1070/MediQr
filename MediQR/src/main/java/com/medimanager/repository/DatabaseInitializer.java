@@ -8,6 +8,7 @@ import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.logging.Logger;
 
 /**
  * Utility class for initializing the SQLite database.
@@ -19,6 +20,8 @@ import java.sql.Statement;
  * @version 1.0
  */
 public class DatabaseInitializer {
+
+    private static final Logger LOGGER = Logger.getLogger(DatabaseInitializer.class.getName());
     
     /**
      * Checks if the database is already initialized.
@@ -37,7 +40,7 @@ public class DatabaseInitializer {
                 return rs.next();
             }
         } catch (SQLException e) {
-            System.err.println("Error checking database status: " + e.getMessage());
+            LOGGER.severe("Error checking database status: " + e.getMessage());
             return false;
         }
     }
@@ -48,28 +51,28 @@ public class DatabaseInitializer {
      */
     public static void initializeDatabase() {
         if (isDatabaseInitialized()) {
-            System.out.println("Database already initialized.");
+            LOGGER.info("Database already initialized.");
             return;
         }
         
-        System.out.println("Initializing database for the first time...");
+        LOGGER.info("Initializing database for the first time...");
         
         try {
             // Execute schema creation
             executeSqlScript("mediqrdatabase.sql");
-            System.out.println("Database schema created successfully!");
+            LOGGER.info("Database schema created successfully!");
             
             // Execute test data
             executeSqlScript("02_data_test.sql");
-            System.out.println("Test data loaded successfully!");
+            LOGGER.info("Test data loaded successfully!");
             
-            System.out.println("Database initialization complete!");
-            System.out.println("You can now login with:");
-            System.out.println("  Doctor: p.moreau@medecin.fr / password123");
-            System.out.println("  Pharmacist: p.roux@pharmacie.fr / password123");
+            LOGGER.info("Database initialization complete!");
+            LOGGER.info("You can now login with:");
+            LOGGER.info("  Doctor: p.moreau@medecin.fr / password123");
+            LOGGER.info("  Pharmacist: p.roux@pharmacie.fr / password123");
             
         } catch (Exception e) {
-            System.err.println("Error initializing database: " + e.getMessage());
+            LOGGER.severe("Error initializing database: " + e.getMessage());
             e.printStackTrace();
         }
     }
@@ -142,8 +145,8 @@ public class DatabaseInitializer {
             stmt.execute(trimmed);
         } catch (SQLException e) {
             if (!e.getMessage().contains("already exists")) {
-                System.err.println("Error executing: " + trimmed.substring(0, Math.min(50, trimmed.length())) + "...");
-                System.err.println("  " + e.getMessage());
+                LOGGER.warning("Error executing: " + trimmed.substring(0, Math.min(50, trimmed.length())) + "...");
+                LOGGER.warning("  " + e.getMessage());
             }
         }
     }
@@ -153,7 +156,7 @@ public class DatabaseInitializer {
      * WARNING: This will delete all data!
      */
     public static void resetDatabase() {
-        System.out.println("Resetting database...");
+        LOGGER.info("Resetting database...");
         
         try (Connection conn = DatabaseConnection.getInstance().getConnection();
              Statement stmt = conn.createStatement()) {
@@ -169,13 +172,13 @@ public class DatabaseInitializer {
             stmt.execute("DROP TABLE IF EXISTS patient");
             stmt.execute("DROP TABLE IF EXISTS audit_log");
             
-            System.out.println("All tables dropped. Reinitializing...");
+            LOGGER.info("All tables dropped. Reinitializing...");
             
             // Reinitialize
             initializeDatabase();
             
         } catch (SQLException e) {
-            System.err.println("Error resetting database: " + e.getMessage());
+            LOGGER.severe("Error resetting database: " + e.getMessage());
         }
     }
 }

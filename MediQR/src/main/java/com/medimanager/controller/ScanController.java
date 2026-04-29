@@ -4,6 +4,7 @@ import com.medimanager.model.Doctor;
 import com.medimanager.model.Patient;
 import com.medimanager.model.Prescription;
 import com.medimanager.model.PrescriptionItem;
+import com.medimanager.model.PrescriptionStatus;
 import com.medimanager.model.User;
 import com.medimanager.model.UserRole;
 import com.medimanager.model.ValidationResult;
@@ -22,13 +23,16 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.Spinner;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
@@ -36,10 +40,12 @@ import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
 import java.io.File;
+import java.util.List;
 import java.time.format.DateTimeFormatter;
 
 /**
@@ -395,6 +401,7 @@ public class ScanController {
                     var medicine = medicineService.getMedicineById(item.getMedicineId());
                     String medicineName = medicine != null ? medicine.getName() : "Médicament #" + item.getMedicineId();
                     rows.add(new MedicineRow(
+                            item.getId(),
                             medicineName,
                             item.getDosageInstructions(),
                             item.getFrequency(),
@@ -520,26 +527,110 @@ public class ScanController {
             }
         }
 
+        List<DispenseChoice> choices = showDispenseDialog();
+        if (choices == null || choices.isEmpty()) {
+            return;
+        }
+
         try {
-            dispensationService.dispenseRemaining(
+            List<com.medimanager.service.DispensationService.ItemRequest> requests = new java.util.ArrayList<>();
+            for (DispenseChoice choice : choices) {
+                requests.add(new com.medimanager.service.DispensationService.ItemRequest(choice.prescriptionItemId, choice.quantity));
+            }
+
+            dispensationService.dispenseItems(
                     currentPrescription.getNumber(),
                     getCurrentUserId(),
+                    requests,
                     "Dispensation effectuée après scan et validation pharmacien"
             );
             Prescription refreshedPrescription = prescriptionService.getPrescriptionByNumber(currentPrescription.getNumber());
             auditService.logDispensationCreated(
                     getCurrentUserId(),
                     refreshedPrescription,
-                    "Dispensation complète effectuée pour " + currentPrescription.getNumber()
+                    "Dispensation effectuée pour " + currentPrescription.getNumber()
             );
             currentPrescription = refreshedPrescription;
             currentValidationResult = null;
             validationAcceptedForDispense = false;
             displayPrescriptionAsync(refreshedPrescription);
-            showInfo("Dispensation", "Les médicaments restants ont été dispensés avec succès.");
+
+            boolean allDispensed = refreshedPrescription.getStatus() == PrescriptionStatus.DISPENSED;
+            showInfo("Dispensation",
+                    allDispensed
+                            ? "Tous les médicaments ont été dispensés avec succès."
+                            : "Dispensation partielle effectuée avec succès.");
         } catch (RuntimeException e) {
             showError("Dispensation impossible", e.getMessage());
         }
+    }
+
+    private List<DispenseChoice> showDispenseDialog() {
+        Dialog<List<DispenseChoice>> dialog = new Dialog<>();
+        dialog.setTitle("Dispensation des medicaments");
+        dialog.setHeaderText("Selectionnez les medicaments a dispenser et les quantites");
+
+        ButtonType validateType = new ButtonType("Valider", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, validateType);
+
+        VBox content = new VBox(10);
+        content.setPadding(new javafx.geometry.Insets(10));
+
+        List<javafx.util.Pair<CheckBox, javafx.util.Pair<Spinner<Integer>, PrescriptionItem>>> controls = new java.util.ArrayList<>();
+
+        List<PrescriptionItem> items = prescriptionService.getPrescriptionItems(currentPrescription.getId());
+        for (PrescriptionItem item : items) {
+            if (item.getRemainingQuantity() <= 0) {
+                continue;
+            }
+
+            var medicine = medicineService.getMedicineById(item.getMedicineId());
+            String medicineName = medicine != null ? medicine.getName() : "Medicament #" + item.getMedicineId();
+
+            CheckBox cb = new CheckBox();
+            cb.setSelected(true);
+            Label nameLabel = new Label(medicineName + " (" + item.getDosageInstructions() + ")");
+            nameLabel.setPrefWidth(250);
+
+            Spinner<Integer> spinner = new Spinner<>(1, item.getRemainingQuantity(), item.getRemainingQuantity());
+            spinner.setPrefWidth(80);
+            spinner.setEditable(true);
+
+            Label infoLabel = new Label("Reste : " + item.getRemainingQuantity() + " / " + item.getPrescribedQuantity());
+            infoLabel.setStyle("-fx-text-fill: #666; -fx-font-size: 11px;");
+
+            HBox hbox = new HBox(10, cb, nameLabel, spinner, infoLabel);
+            hbox.setAlignment(Pos.CENTER_LEFT);
+            content.getChildren().add(hbox);
+
+            controls.add(new javafx.util.Pair<>(cb, new javafx.util.Pair<>(spinner, item)));
+        }
+
+        if (controls.isEmpty()) {
+            showInfo("Dispensation", "Aucun medicament n'est disponible pour la dispensation.");
+            return null;
+        }
+
+        dialog.getDialogPane().setContent(content);
+
+        dialog.setResultConverter(buttonType -> {
+            if (buttonType != validateType) {
+                return null;
+            }
+            List<DispenseChoice> result = new java.util.ArrayList<>();
+            for (var pair : controls) {
+                CheckBox cb = pair.getKey();
+                Spinner<Integer> spinner = pair.getValue().getKey();
+                PrescriptionItem item = pair.getValue().getValue();
+                if (cb.isSelected() && spinner.getValue() != null && spinner.getValue() > 0) {
+                    result.add(new DispenseChoice(item.getId(), spinner.getValue()));
+                }
+            }
+            return result;
+        });
+
+        java.util.Optional<List<DispenseChoice>> result = dialog.showAndWait();
+        return result.orElse(null);
     }
 
     private boolean showValidationAlertsDialog() {
@@ -695,6 +786,7 @@ public class ScanController {
      * Simple DTO for displaying a prescription item in the TableView.
      */
     public static class MedicineRow {
+        private final int itemId;
         private final String medicineName;
         private final String dosage;
         private final String frequency;
@@ -702,8 +794,9 @@ public class ScanController {
         private final int prescribedQuantity;
         private final int remainingQuantity;
 
-        public MedicineRow(String medicineName, String dosage, String frequency,
+        public MedicineRow(int itemId, String medicineName, String dosage, String frequency,
                            String duration, int prescribedQuantity, int remainingQuantity) {
+            this.itemId = itemId;
             this.medicineName = medicineName;
             this.dosage = dosage;
             this.frequency = frequency;
@@ -712,11 +805,22 @@ public class ScanController {
             this.remainingQuantity = remainingQuantity;
         }
 
+        public int getItemId() { return itemId; }
         public String getMedicineName() { return medicineName; }
         public String getDosage() { return dosage; }
         public String getFrequency() { return frequency; }
         public String getDuration() { return duration; }
         public int getPrescribedQuantity() { return prescribedQuantity; }
         public int getRemainingQuantity() { return remainingQuantity; }
+    }
+
+    private static class DispenseChoice {
+        final int prescriptionItemId;
+        final int quantity;
+
+        DispenseChoice(int prescriptionItemId, int quantity) {
+            this.prescriptionItemId = prescriptionItemId;
+            this.quantity = quantity;
+        }
     }
 }

@@ -6,8 +6,11 @@ import com.medimanager.repository.DoctorRepository;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Logger;
 
 public class DoctorService {
+
+    private static final Logger LOGGER = Logger.getLogger(DoctorService.class.getName());
 
     private final DoctorRepository doctorRepository;
 
@@ -19,7 +22,7 @@ public class DoctorService {
         try {
             return doctorRepository.findAllActive();
         } catch (SQLException e) {
-            System.err.println("Error loading doctors: " + e.getMessage());
+            LOGGER.severe("Error loading doctors: " + e.getMessage());
             return new ArrayList<>();
         }
     }
@@ -28,7 +31,7 @@ public class DoctorService {
         try {
             return doctorRepository.findByRpps(rpps);
         } catch (SQLException e) {
-            System.err.println("Error loading doctor: " + e.getMessage());
+            LOGGER.severe("Error loading doctor: " + e.getMessage());
             return null;
         }
     }

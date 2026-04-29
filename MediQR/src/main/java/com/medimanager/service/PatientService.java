@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.logging.Logger;
 
 /**
  * Service class for managing Patient business logic.
@@ -21,7 +22,9 @@ import java.util.regex.Pattern;
  * @see PatientRepository
  */
 public class PatientService {
-    
+
+    private static final Logger LOGGER = Logger.getLogger(PatientService.class.getName());
+
     // Regex patterns for validation
     private static final Pattern SSN_PATTERN = Pattern.compile("^[0-9]{15}$");
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
@@ -62,14 +65,14 @@ public class PatientService {
             
             // Validate format first
             if (!isValidSSN(cleanSSN)) {
-                System.err.println("Invalid SSN format: " + ssn);
+                LOGGER.warning("Invalid SSN format: " + ssn);
                 return null;
             }
             
             return patientRepository.findBySSN(cleanSSN);
             
         } catch (SQLException e) {
-            System.err.println("Error fetching patient: " + e.getMessage());
+            LOGGER.severe("Error fetching patient: " + e.getMessage());
             return null;
         }
     }
@@ -93,7 +96,7 @@ public class PatientService {
             return patientRepository.exists(cleanSSN);
             
         } catch (Exception e) {
-            System.err.println("Error checking patient existence: " + e.getMessage());
+            LOGGER.severe("Error checking patient existence: " + e.getMessage());
             return false;
         }
     }
@@ -194,7 +197,7 @@ public class PatientService {
             
         } catch (SQLException e) {
             if (e.getMessage().contains("foreign key")) {
-                System.err.println("Cannot delete: patient has prescriptions");
+                LOGGER.warning("Cannot delete: patient has prescriptions");
             }
             return false;
         }
@@ -209,7 +212,7 @@ public class PatientService {
         try {
             return patientRepository.findAll();
         } catch (SQLException e) {
-            System.err.println("Error fetching patients: " + e.getMessage());
+            LOGGER.severe("Error fetching patients: " + e.getMessage());
             return new ArrayList<>();
         }
     }
@@ -228,7 +231,7 @@ public class PatientService {
         try {
             return patientRepository.searchByName(query.trim());
         } catch (SQLException e) {
-            System.err.println("Error searching patients: " + e.getMessage());
+            LOGGER.severe("Error searching patients: " + e.getMessage());
             return new ArrayList<>();
         }
     }

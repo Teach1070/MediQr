@@ -24,6 +24,7 @@ import javafx.scene.control.TextField;
 import java.io.IOException;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.logging.Logger;
 
 /**
  * Controller for the patient list view.
@@ -35,6 +36,8 @@ import java.util.List;
  * @version 1.0
  */
 public class PatientController {
+
+    private static final Logger LOGGER = Logger.getLogger(PatientController.class.getName());
 
     @FXML
     private TableView<Patient> patientTableView;
@@ -70,9 +73,6 @@ public class PatientController {
     private Button newButton;
 
     @FXML
-    private Button scanButton;
-
-    @FXML
     private Button newPrescriptionButton;
 
     @FXML
@@ -103,7 +103,7 @@ public class PatientController {
      */
     @FXML
     public void initialize() {
-        System.out.println("PatientController.initialize() called");
+        LOGGER.info("PatientController.initialize() called");
         setupTableColumns();
         patientTableView.setItems(patientList);
         setupEventHandlers();
@@ -137,7 +137,6 @@ public class PatientController {
             searchField.clear();
             loadPatientsAsync();
         });
-        scanButton.setOnAction(event -> handleScanQR());
         newPrescriptionButton.setOnAction(event -> handleNewPrescription());
         newButton.setOnAction(event -> handleNewPatient());
         editButton.setOnAction(event -> handleEditPatient());
@@ -162,7 +161,7 @@ public class PatientController {
      * Loads all patients from the database in a background thread.
      */
     private void loadPatientsAsync() {
-        System.out.println("loadPatientsAsync() called");
+        LOGGER.info("loadPatientsAsync() called");
         statusLabel.setVisible(true);
         statusLabel.setText("Chargement des patients...");
 
@@ -170,14 +169,14 @@ public class PatientController {
             @Override
             protected List<Patient> call() throws Exception {
                 List<Patient> patients = patientService.getAllPatients();
-                System.out.println("Thread: loaded " + patients.size() + " patients");
+                LOGGER.info("Thread: loaded " + patients.size() + " patients");
                 return patients;
             }
         };
 
         task.setOnSucceeded(event -> {
             List<Patient> result = task.getValue();
-            System.out.println("setOnSucceeded: setting " + result.size() + " patients to table");
+            LOGGER.info("setOnSucceeded: setting " + result.size() + " patients to table");
             patientList.setAll(result);
             patientTableView.refresh();
             statusLabel.setVisible(false);
@@ -185,7 +184,7 @@ public class PatientController {
 
         task.setOnFailed(event -> {
             Throwable ex = task.getException();
-            System.out.println("setOnFailed: " + (ex != null ? ex.getMessage() : "unknown error"));
+            LOGGER.warning("setOnFailed: " + (ex != null ? ex.getMessage() : "unknown error"));
             statusLabel.setText("Erreur de chargement");
             showAlert(Alert.AlertType.ERROR, "Erreur",
                     "Impossible de charger les patients : " + (ex != null ? ex.getMessage() : "unknown"));
@@ -226,23 +225,6 @@ public class PatientController {
         });
 
         new Thread(task).start();
-    }
-
-    private void handleScanQR() {
-        try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/ScanView.fxml"));
-            javafx.scene.Parent root = loader.load();
-
-            javafx.stage.Stage stage = new javafx.stage.Stage();
-            stage.setTitle("MediQR - Scanner");
-            stage.setScene(new javafx.scene.Scene(root));
-            stage.setMinWidth(720);
-            stage.setMinHeight(520);
-            stage.show();
-        } catch (IOException e) {
-            showAlert(Alert.AlertType.ERROR, "Erreur",
-                    "Impossible d'ouvrir le scanner QR : " + e.getMessage());
-        }
     }
 
     private void handleNewPatient() {

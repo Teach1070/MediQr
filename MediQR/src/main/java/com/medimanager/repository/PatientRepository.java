@@ -5,6 +5,7 @@ import com.medimanager.model.Patient;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Logger;
 
 /**
  * Repository class for Patient entity.
@@ -18,7 +19,9 @@ import java.util.List;
  * @see Patient
  */
 public class PatientRepository {
-    
+
+    private static final Logger LOGGER = Logger.getLogger(PatientRepository.class.getName());
+
     private Connection connection;
     
     /**
@@ -29,7 +32,7 @@ public class PatientRepository {
         try {
             this.connection = DatabaseConnection.getInstance().getConnection();
         } catch (SQLException e) {
-            System.err.println("Failed to get database connection: " + e.getMessage());
+            LOGGER.severe("Failed to get database connection: " + e.getMessage());
             throw new RuntimeException("Cannot initialize PatientRepository", e);
         }
     }
@@ -74,7 +77,7 @@ public class PatientRepository {
             Patient patient = findBySSN(ssn);
             return patient != null;
         } catch (SQLException e) {
-            System.err.println("Error checking patient existence: " + e.getMessage());
+            LOGGER.severe("Error checking patient existence: " + e.getMessage());
             return false;
         }
     }

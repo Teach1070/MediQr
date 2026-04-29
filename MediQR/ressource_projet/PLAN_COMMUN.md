@@ -110,7 +110,7 @@
 |---------|------|-------|----------|
 | S1 | ✅ Patient CRUD + UI | — | Terminé dans les temps |
 | S2 | ✅ QR Code + Scan<br>⏳ Audit reste à faire | — | QR Code et Scan terminés, Audit en attente |
-| **S3** | **Login core (Adem)** ✅<br>PasswordHasher, AuthService, SessionManager<br>LoginView, PatientLookupView<br>MenuBar + logout, redirections rôles<br><br>**Intégration login (Elias)** ⏳<br>Remplacer RPPS hardcodé par SessionManager<br>Ajouter role guards dans PrescriptionFormController | — | En attente intégration Elias |
+| **S3** | **Login core (Adem)** ✅<br>PasswordHasher, AuthService, SessionManager<br>LoginView, PatientLookupView<br>MenuBar + logout, redirections rôles<br><br>**Intégration login (Elias)** ✅<br>Remplacer RPPS hardcodé par SessionManager<br>Ajouter role guards dans PrescriptionFormController<br>Guards PHARMACIST dans ScanController + audit | — | Intégration login terminée par Elias (S3 J1-2). Reste tests finaux + merge |
 
 ---
 

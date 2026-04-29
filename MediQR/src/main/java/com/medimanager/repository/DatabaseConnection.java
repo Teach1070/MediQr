@@ -10,6 +10,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Properties;
+import java.util.logging.Logger;
 
 /**
  * Singleton class for managing SQLite database connections.
@@ -21,7 +22,9 @@ import java.util.Properties;
  * @version 1.0
  */
 public class DatabaseConnection {
-    
+
+    private static final Logger LOGGER = Logger.getLogger(DatabaseConnection.class.getName());
+
     private static String DB_URL;
     private static String DB_PATH;
     
@@ -53,13 +56,13 @@ public class DatabaseConnection {
             
             if (input != null) {
                 props.load(input);
-                System.out.println("Configuration loaded from database.properties");
+                LOGGER.info("Configuration loaded from database.properties");
             } else {
-                System.out.println("database.properties not found, using default configuration");
+                LOGGER.warning("database.properties not found, using default configuration");
             }
             
         } catch (IOException e) {
-            System.err.println("Error loading configuration: " + e.getMessage());
+            LOGGER.severe("Error loading configuration: " + e.getMessage());
         }
         
         // Set database file path (default: data/mediqr.db in project folder)
@@ -80,7 +83,7 @@ public class DatabaseConnection {
             Path dataDir = Paths.get(DB_PATH).getParent();
             if (dataDir != null && !Files.exists(dataDir)) {
                 Files.createDirectories(dataDir);
-                System.out.println("Created data directory: " + dataDir.toAbsolutePath());
+                LOGGER.info("Created data directory: " + dataDir.toAbsolutePath());
             }
             
             // Load the SQLite JDBC driver
@@ -94,15 +97,15 @@ public class DatabaseConnection {
                 stmt.execute("PRAGMA foreign_keys = ON");
             }
             
-            System.out.println("Connected to SQLite database: " + DB_PATH);
-            System.out.println("Database location: " + Paths.get(DB_PATH).toAbsolutePath());
+            LOGGER.info("Connected to SQLite database: " + DB_PATH);
+            LOGGER.info("Database location: " + Paths.get(DB_PATH).toAbsolutePath());
             
         } catch (ClassNotFoundException e) {
-            System.err.println("SQLite JDBC Driver not found!");
-            System.err.println("Make sure you added sqlite-jdbc to your Maven dependencies.");
+            LOGGER.severe("SQLite JDBC Driver not found!");
+            LOGGER.severe("Make sure you added sqlite-jdbc to your Maven dependencies.");
             throw new SQLException("Driver not found", e);
         } catch (IOException e) {
-            System.err.println("Error creating data directory: " + e.getMessage());
+            LOGGER.severe("Error creating data directory: " + e.getMessage());
             throw new SQLException("Cannot create database directory", e);
         }
     }
@@ -147,9 +150,9 @@ public class DatabaseConnection {
         if (this.connection != null) {
             try {
                 this.connection.close();
-                System.out.println("Database connection closed.");
+                LOGGER.info("Database connection closed.");
             } catch (SQLException e) {
-                System.err.println("Error closing connection: " + e.getMessage());
+                LOGGER.severe("Error closing connection: " + e.getMessage());
             }
         }
     }
@@ -165,7 +168,7 @@ public class DatabaseConnection {
             Connection conn = getInstance().getConnection();
             return conn != null && !conn.isClosed();
         } catch (SQLException e) {
-            System.err.println("Connection test failed: " + e.getMessage());
+            LOGGER.severe("Connection test failed: " + e.getMessage());
             return false;
         }
     }

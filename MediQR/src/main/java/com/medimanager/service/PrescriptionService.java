@@ -14,6 +14,7 @@ import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.logging.Logger;
 
 /**
  * Service layer for prescription business logic.
@@ -24,7 +25,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public class PrescriptionService {
 
-    private static final String NUMBER_PREFIX = "RX-2025-";
+    private static final Logger LOGGER = Logger.getLogger(PrescriptionService.class.getName());
+
+    private static final String NUMBER_PREFIX = "RX-2026-";
     private static final int NUMBER_MAX = 1_000_000;
     private static final AtomicInteger NUMBER_SEQUENCE =
             new AtomicInteger((int) (System.currentTimeMillis() % NUMBER_MAX));
@@ -154,7 +157,7 @@ public class PrescriptionService {
     /**
      * Generates a unique number matching the Day 3 plan format.
      *
-     * @return unique number in RX-2025-XXXXXX format
+     * @return unique number in RX-2026-XXXXXX format
      */
     public String generateUniquePrescriptionNumber() {
         for (int attempts = 0; attempts < NUMBER_MAX; attempts++) {
@@ -243,7 +246,7 @@ public class PrescriptionService {
         try {
             connection.rollback();
         } catch (SQLException rollbackException) {
-            System.err.println("Failed to rollback prescription creation: " + rollbackException.getMessage());
+            LOGGER.severe("Failed to rollback prescription creation: " + rollbackException.getMessage());
         }
     }
 
@@ -251,7 +254,7 @@ public class PrescriptionService {
         try {
             connection.setAutoCommit(true);
         } catch (SQLException autoCommitException) {
-            System.err.println("Failed to restore auto-commit: " + autoCommitException.getMessage());
+            LOGGER.severe("Failed to restore auto-commit: " + autoCommitException.getMessage());
         }
     }
 }

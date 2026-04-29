@@ -9,12 +9,12 @@ import com.medimanager.service.DoctorService;
 import com.medimanager.service.MedicineService;
 import com.medimanager.service.PatientService;
 import com.medimanager.service.PrescriptionService;
+import com.medimanager.service.QRCodeService;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
-import javafx.print.PrinterJob;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Dialog;
@@ -23,15 +23,24 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.logging.Logger;
 
 public class PrescriptionDetailsController {
 
+    private static final Logger LOGGER = Logger.getLogger(PrescriptionDetailsController.class.getName());
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     @FXML
@@ -89,9 +98,6 @@ public class PrescriptionDetailsController {
     private TableColumn<PrescriptionItemRow, String> commentColumn;
 
     @FXML
-    private Button printButton;
-
-    @FXML
     private Button viewQrButton;
 
     @FXML
@@ -135,32 +141,6 @@ public class PrescriptionDetailsController {
     }
 
     @FXML
-    private void handlePrint() {
-        if (prescription == null) {
-            showInformation("Impression", "Aucune prescription n'est chargée.");
-            return;
-        }
-
-        PrinterJob printerJob = PrinterJob.createPrinterJob();
-        if (printerJob == null) {
-            showInformation("Impression", "Aucune imprimante n'est disponible.");
-            return;
-        }
-
-        if (!printerJob.showPrintDialog(rootPane.getScene() == null ? null : rootPane.getScene().getWindow())) {
-            return;
-        }
-
-        boolean success = printerJob.printPage(rootPane);
-        if (success) {
-            printerJob.endJob();
-            showInformation("Impression", "La prescription a été envoyée à l'impression.");
-        } else {
-            showError("Impression impossible", "L'impression de la prescription a échoué.");
-        }
-    }
-
-    @FXML
     private void handleViewQr() {
         if (prescription == null) {
             showInformation("QR", "Aucune prescription n'est chargée.");
@@ -173,11 +153,36 @@ public class PrescriptionDetailsController {
             return;
         }
 
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Voir QR");
-        alert.setHeaderText("Données QR de la prescription");
-        alert.setContentText(qrData + "\n\nAffichage graphique du QR non branché pour le moment.");
-        alert.showAndWait();
+        try {
+            QRCodeService qrCodeService = new QRCodeService();
+            BufferedImage bufferedImage = qrCodeService.generateQRCodeImage(prescription);
+
+            ByteArrayOutputStream os = new ByteArrayOutputStream();
+            ImageIO.write(bufferedImage, "png", os);
+            Image qrImage = new Image(new ByteArrayInputStream(os.toByteArray()));
+
+            ImageView imageView = new ImageView(qrImage);
+            imageView.setPreserveRatio(true);
+            imageView.setFitWidth(300);
+
+            Label dataLabel = new Label("Données : " + qrData);
+            dataLabel.setWrapText(true);
+            dataLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #666;");
+
+            VBox content = new VBox(15, imageView, dataLabel);
+            content.setAlignment(javafx.geometry.Pos.CENTER);
+
+            Dialog<Void> dialog = new Dialog<>();
+            dialog.setTitle("QR Code - Prescription");
+            dialog.setHeaderText("Prescription n° " + prescription.getNumber());
+            dialog.getDialogPane().setContent(content);
+            dialog.getDialogPane().getButtonTypes().add(javafx.scene.control.ButtonType.OK);
+            dialog.showAndWait();
+
+        } catch (IOException e) {
+            LOGGER.severe("Erreur generation QR code image: " + e.getMessage());
+            showError("Erreur", "Impossible de generer l'image QR code.");
+        }
     }
 
     @FXML
@@ -316,7 +321,6 @@ public class PrescriptionDetailsController {
             globalCommentArea.setText(safe(prescription.getGlobalComment()));
             medicationsTableView.setItems(FXCollections.observableArrayList(data.rows()));
 
-            printButton.setDisable(false);
             viewQrButton.setDisable(false);
             viewPatientHistoryButton.setDisable(false);
         });
@@ -363,7 +367,6 @@ public class PrescriptionDetailsController {
         globalCommentArea.setText("");
         medicationsTableView.setItems(FXCollections.emptyObservableList());
 
-        printButton.setDisable(true);
         viewQrButton.setDisable(true);
         viewPatientHistoryButton.setDisable(true);
     }
