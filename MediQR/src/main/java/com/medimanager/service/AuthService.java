@@ -79,6 +79,11 @@ public class AuthService {
             auditService.logLogin(result.getUser().getId(), result.getUser().getRole().name());
             return result.getUser();
 
+        } catch (IllegalArgumentException e) {
+            throw new AuthenticationException(
+                    "Stored password hash is invalid. Reset the local database file data/mediqr.db and retry.",
+                    e
+            );
         } catch (SQLException e) {
             throw new AuthenticationException("Database error during authentication", e);
         }

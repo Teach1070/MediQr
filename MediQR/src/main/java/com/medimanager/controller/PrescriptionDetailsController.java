@@ -5,11 +5,13 @@ import com.medimanager.model.Medicine;
 import com.medimanager.model.Patient;
 import com.medimanager.model.Prescription;
 import com.medimanager.model.PrescriptionItem;
+import com.medimanager.model.UserRole;
 import com.medimanager.service.DoctorService;
 import com.medimanager.service.MedicineService;
 import com.medimanager.service.PatientService;
 import com.medimanager.service.PrescriptionService;
 import com.medimanager.service.QRCodeService;
+import com.medimanager.service.SessionManager;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -107,10 +109,13 @@ public class PrescriptionDetailsController {
     private final PatientService patientService = new PatientService();
     private final DoctorService doctorService = new DoctorService();
     private final MedicineService medicineService = new MedicineService();
+    private final SessionManager sessionManager = SessionManager.getInstance();
 
     private Prescription prescription;
     private Patient patient;
     private Doctor doctor;
+    private String allowedPatientSsn;
+    private boolean readOnlyPatientAccess;
 
     @FXML
     public void initialize() {
@@ -121,6 +126,11 @@ public class PrescriptionDetailsController {
     public void setPrescription(Prescription prescription) {
         this.prescription = prescription;
         refreshView();
+    }
+
+    public void setReadOnlyPatientAccess(String patientSsn) {
+        this.allowedPatientSsn = patientSsn == null ? null : patientSsn.trim();
+        this.readOnlyPatientAccess = this.allowedPatientSsn != null && !this.allowedPatientSsn.isBlank();
     }
 
     public void setPrescriptionNumber(String prescriptionNumber) {
@@ -291,6 +301,13 @@ public class PrescriptionDetailsController {
             return;
         }
 
+        if (!isPrescriptionAccessible(prescription)) {
+            showError("Acces refuse",
+                    "Cette vue est en lecture seule et n'autorise que les prescriptions du patient courant.");
+            resetView();
+            return;
+        }
+
         Task<PrescriptionDisplayData> task = new Task<>() {
             @Override
             protected PrescriptionDisplayData call() throws Exception {
@@ -323,6 +340,7 @@ public class PrescriptionDetailsController {
 
             viewQrButton.setDisable(false);
             viewPatientHistoryButton.setDisable(false);
+            applyRoleGuards();
         });
 
         task.setOnFailed(event -> {
@@ -369,6 +387,28 @@ public class PrescriptionDetailsController {
 
         viewQrButton.setDisable(true);
         viewPatientHistoryButton.setDisable(true);
+    }
+
+    private boolean isPrescriptionAccessible(Prescription prescription) {
+        if (prescription == null) {
+            return false;
+        }
+        if (readOnlyPatientAccess) {
+            return allowedPatientSsn != null && allowedPatientSsn.equals(prescription.getPatientSsn());
+        }
+        if (sessionManager.hasRole(UserRole.PATIENT)) {
+            String currentUserId = sessionManager.getCurrentUserId();
+            return currentUserId != null && currentUserId.equals(prescription.getPatientSsn());
+        }
+        return true;
+    }
+
+    private void applyRoleGuards() {
+        boolean patientMode = readOnlyPatientAccess || sessionManager.hasRole(UserRole.PATIENT);
+        if (patientMode) {
+            viewQrButton.setDisable(false);
+            viewPatientHistoryButton.setDisable(false);
+        }
     }
 
     private String buildDoctorName(Doctor doctor) {

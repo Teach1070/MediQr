@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -59,6 +60,31 @@ class DispensationServiceTest {
         );
 
         assertEquals("Cette prescription a deja ete completement dispensee.", exception.getMessage());
+    }
+
+    @Test
+    void dispenseItems_supportsPartialDispensationAndUpdatesStatus() throws Exception {
+        Prescription prescription = prescriptionService.getPrescriptionByNumber("ORD-2026-000001");
+        List<PrescriptionItem> items = prescriptionService.getPrescriptionItems(prescription.getId());
+
+        List<DispensationService.ItemRequest> requests = new ArrayList<>();
+        requests.add(new DispensationService.ItemRequest(items.get(0).getId(), 1));
+
+        dispensationService.dispenseItems(
+                "ORD-2026-000001",
+                "98765432101",
+                requests,
+                "Dispensation partielle test"
+        );
+
+        Prescription updated = prescriptionService.getPrescriptionByNumber("ORD-2026-000001");
+        List<PrescriptionItem> updatedItems = prescriptionService.getPrescriptionItems(updated.getId());
+
+        assertEquals(PrescriptionStatus.PARTIALLY_DISPENSED, updated.getStatus());
+        assertEquals(items.get(0).getPrescribedQuantity() - 1, updatedItems.get(0).getRemainingQuantity());
+        assertTrue(updatedItems.stream().anyMatch(item -> item.getRemainingQuantity() > 0));
+        assertEquals(1, countRows("dispensation", "prescription_id", updated.getId()));
+        assertEquals(1, countRowsForDispensedItems(updated.getId()));
     }
 
     private int countRows(String table, String column, int value) throws Exception {

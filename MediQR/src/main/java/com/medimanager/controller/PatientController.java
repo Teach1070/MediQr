@@ -2,6 +2,7 @@ package com.medimanager.controller;
 
 import com.medimanager.model.Patient;
 import com.medimanager.model.UserRole;
+import com.medimanager.service.AuthService;
 import com.medimanager.service.PatientService;
 import com.medimanager.service.SessionManager;
 import javafx.beans.property.SimpleStringProperty;
@@ -94,6 +95,7 @@ public class PatientController {
     private Label statusLabel;
 
     private final PatientService patientService = new PatientService();
+    private final AuthService authService = new AuthService();
     private final ObservableList<Patient> patientList = FXCollections.observableArrayList();
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -397,7 +399,7 @@ public class PatientController {
 
     private void handleLogout() {
         try {
-            com.medimanager.service.SessionManager.getInstance().clear();
+            authService.logout();
 
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/LoginView.fxml"));
             javafx.scene.Parent root = loader.load();

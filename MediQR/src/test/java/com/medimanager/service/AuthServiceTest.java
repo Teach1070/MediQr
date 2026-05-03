@@ -129,6 +129,21 @@ class AuthServiceTest {
         assertFalse(sessionManager.isLoggedIn());
     }
 
+    @Test
+    void login_withInvalidStoredHash_throwsHelpfulMessage() {
+        User expectedUser = new User("12345678901", "doctor@test.com", "Dr. Test", UserRole.DOCTOR);
+
+        AuthRepository mockRepo = createMockRepository(expectedUser, "legacy-bcrypt-format", false);
+        authService = new AuthService(mockRepo);
+
+        AuthService.AuthenticationException exception = assertThrows(
+                AuthService.AuthenticationException.class,
+                () -> authService.login("doctor@test.com", "password123")
+        );
+
+        assertTrue(exception.getMessage().contains("Reset the local database file"));
+    }
+
     private AuthRepository createMockRepository(User user, String passwordHash, boolean inactive) {
         return new AuthRepository() {
             @Override

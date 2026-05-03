@@ -8,6 +8,7 @@ import com.medimanager.model.PrescriptionStatus;
 import com.medimanager.model.User;
 import com.medimanager.model.UserRole;
 import com.medimanager.model.ValidationResult;
+import com.medimanager.service.AuthService;
 import com.medimanager.service.DispensationService;
 import com.medimanager.service.DoctorService;
 import com.medimanager.service.MedicineService;
@@ -23,16 +24,16 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
-import javafx.geometry.Pos;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
-import javafx.scene.control.CheckBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
-import javafx.scene.control.Spinner;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
@@ -40,9 +41,10 @@ import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
 
 import java.io.File;
 import java.util.List;
@@ -465,14 +467,14 @@ public class ScanController {
 
     private void handleLogout() {
         try {
-            com.medimanager.service.SessionManager.getInstance().clear();
+            new AuthService().logout();
 
-            javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(getClass().getResource("/LoginView.fxml"));
-            javafx.scene.Parent root = loader.load();
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/LoginView.fxml"));
+            Parent root = loader.load();
 
-            javafx.stage.Stage stage = (javafx.stage.Stage) logoutButton.getScene().getWindow();
+            Stage stage = (Stage) logoutButton.getScene().getWindow();
             stage.setTitle("MediQR - Connexion");
-            stage.setScene(new javafx.scene.Scene(root));
+            stage.setScene(new Scene(root));
             stage.setMinWidth(400);
             stage.setMinHeight(400);
             stage.setResizable(false);
@@ -527,22 +529,22 @@ public class ScanController {
             }
         }
 
-        List<DispenseChoice> choices = showDispenseDialog();
-        if (choices == null || choices.isEmpty()) {
+        DispensationController dispensationController = openDispensationDialog();
+        if (dispensationController == null || !dispensationController.isConfirmed()) {
             return;
         }
 
         try {
-            List<com.medimanager.service.DispensationService.ItemRequest> requests = new java.util.ArrayList<>();
-            for (DispenseChoice choice : choices) {
-                requests.add(new com.medimanager.service.DispensationService.ItemRequest(choice.prescriptionItemId, choice.quantity));
-            }
+            List<com.medimanager.service.DispensationService.ItemRequest> requests =
+                    dispensationController.getSelectedRequests();
 
             dispensationService.dispenseItems(
                     currentPrescription.getNumber(),
                     getCurrentUserId(),
                     requests,
-                    "Dispensation effectuée après scan et validation pharmacien"
+                    dispensationController.getComment().isBlank()
+                            ? "Dispensation effectuee apres scan et validation pharmacien"
+                            : dispensationController.getComment()
             );
             Prescription refreshedPrescription = prescriptionService.getPrescriptionByNumber(currentPrescription.getNumber());
             auditService.logDispensationCreated(
@@ -565,72 +567,28 @@ public class ScanController {
         }
     }
 
-    private List<DispenseChoice> showDispenseDialog() {
-        Dialog<List<DispenseChoice>> dialog = new Dialog<>();
-        dialog.setTitle("Dispensation des medicaments");
-        dialog.setHeaderText("Selectionnez les medicaments a dispenser et les quantites");
+    private DispensationController openDispensationDialog() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/DispensationHistoryView.fxml"));
+            Parent root = loader.load();
 
-        ButtonType validateType = new ButtonType("Valider", ButtonBar.ButtonData.OK_DONE);
-        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, validateType);
+            DispensationController controller = loader.getController();
+            controller.setPrescription(currentPrescription);
 
-        VBox content = new VBox(10);
-        content.setPadding(new javafx.geometry.Insets(10));
-
-        List<javafx.util.Pair<CheckBox, javafx.util.Pair<Spinner<Integer>, PrescriptionItem>>> controls = new java.util.ArrayList<>();
-
-        List<PrescriptionItem> items = prescriptionService.getPrescriptionItems(currentPrescription.getId());
-        for (PrescriptionItem item : items) {
-            if (item.getRemainingQuantity() <= 0) {
-                continue;
-            }
-
-            var medicine = medicineService.getMedicineById(item.getMedicineId());
-            String medicineName = medicine != null ? medicine.getName() : "Medicament #" + item.getMedicineId();
-
-            CheckBox cb = new CheckBox();
-            cb.setSelected(true);
-            Label nameLabel = new Label(medicineName + " (" + item.getDosageInstructions() + ")");
-            nameLabel.setPrefWidth(250);
-
-            Spinner<Integer> spinner = new Spinner<>(1, item.getRemainingQuantity(), item.getRemainingQuantity());
-            spinner.setPrefWidth(80);
-            spinner.setEditable(true);
-
-            Label infoLabel = new Label("Reste : " + item.getRemainingQuantity() + " / " + item.getPrescribedQuantity());
-            infoLabel.setStyle("-fx-text-fill: #666; -fx-font-size: 11px;");
-
-            HBox hbox = new HBox(10, cb, nameLabel, spinner, infoLabel);
-            hbox.setAlignment(Pos.CENTER_LEFT);
-            content.getChildren().add(hbox);
-
-            controls.add(new javafx.util.Pair<>(cb, new javafx.util.Pair<>(spinner, item)));
-        }
-
-        if (controls.isEmpty()) {
-            showInfo("Dispensation", "Aucun medicament n'est disponible pour la dispensation.");
+            Stage dialogStage = new Stage();
+            dialogStage.setTitle("MediQR - Dispensation");
+            dialogStage.initOwner(dispenseButton.getScene().getWindow());
+            dialogStage.initModality(Modality.WINDOW_MODAL);
+            dialogStage.setScene(new Scene(root));
+            dialogStage.setMinWidth(760);
+            dialogStage.setMinHeight(560);
+            dialogStage.showAndWait();
+            return controller;
+        } catch (Exception e) {
+            showError("Dispensation impossible",
+                    "Impossible d'ouvrir l'ecran de dispensation : " + e.getMessage());
             return null;
         }
-
-        dialog.getDialogPane().setContent(content);
-
-        dialog.setResultConverter(buttonType -> {
-            if (buttonType != validateType) {
-                return null;
-            }
-            List<DispenseChoice> result = new java.util.ArrayList<>();
-            for (var pair : controls) {
-                CheckBox cb = pair.getKey();
-                Spinner<Integer> spinner = pair.getValue().getKey();
-                PrescriptionItem item = pair.getValue().getValue();
-                if (cb.isSelected() && spinner.getValue() != null && spinner.getValue() > 0) {
-                    result.add(new DispenseChoice(item.getId(), spinner.getValue()));
-                }
-            }
-            return result;
-        });
-
-        java.util.Optional<List<DispenseChoice>> result = dialog.showAndWait();
-        return result.orElse(null);
     }
 
     private boolean showValidationAlertsDialog() {
@@ -814,13 +772,4 @@ public class ScanController {
         public int getRemainingQuantity() { return remainingQuantity; }
     }
 
-    private static class DispenseChoice {
-        final int prescriptionItemId;
-        final int quantity;
-
-        DispenseChoice(int prescriptionItemId, int quantity) {
-            this.prescriptionItemId = prescriptionItemId;
-            this.quantity = quantity;
-        }
-    }
 }

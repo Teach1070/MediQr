@@ -3,10 +3,12 @@ package com.medimanager.controller;
 import com.medimanager.model.Doctor;
 import com.medimanager.model.Patient;
 import com.medimanager.model.Prescription;
+import com.medimanager.model.User;
 import com.medimanager.service.AuditService;
 import com.medimanager.service.DoctorService;
 import com.medimanager.service.PrescriptionService;
 import com.medimanager.service.QRCodeService;
+import com.medimanager.service.SessionManager;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -81,6 +83,7 @@ public class PatientPrescriptionsController {
     private final DoctorService doctorService = new DoctorService();
     private final QRCodeService qrCodeService = new QRCodeService();
     private final AuditService auditService = new AuditService();
+    private final SessionManager sessionManager = SessionManager.getInstance();
 
     private final ObservableList<Prescription> prescriptions = FXCollections.observableArrayList();
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -201,6 +204,7 @@ public class PatientPrescriptionsController {
             javafx.scene.Parent root = loader.load();
 
             PrescriptionDetailsController controller = loader.getController();
+            controller.setReadOnlyPatientAccess(patient == null ? null : patient.getSocialSecurityNumber());
             controller.setPrescriptionNumber(selected.getNumber());
 
             Stage stage = new Stage();
@@ -278,7 +282,9 @@ public class PatientPrescriptionsController {
     }
 
     private String getCurrentUserId() {
-        return "UNKNOWN_USER";
+        return sessionManager.getCurrentUser()
+                .map(User::getId)
+                .orElse(patient == null ? "PATIENT_ACCESS" : patient.getSocialSecurityNumber());
     }
 
     private void showAlert(Alert.AlertType type, String title, String message) {
