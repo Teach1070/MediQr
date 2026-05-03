@@ -53,7 +53,7 @@ class PrescriptionServiceTest {
 
         assertNotNull(created.getId());
         assertNotNull(created.getNumber());
-        assertTrue(created.getNumber().matches("RX-2025-\\d{6}"));
+        assertTrue(created.getNumber().matches("RX-2026-\\d{6}"));
 
         Prescription storedPrescription = prescriptionRepository.findByNumber(created.getNumber());
         assertNotNull(storedPrescription);
@@ -91,13 +91,13 @@ class PrescriptionServiceTest {
         List<Prescription> history = service.getPatientHistory("187065432109876");
 
         assertEquals(2, history.size());
-        assertEquals("ORD-2026-000001", history.get(0).getNumber());
-        assertEquals("ORD-2026-000005", history.get(1).getNumber());
+        assertEquals("RX-2026-000001", history.get(0).getNumber());
+        assertEquals("RX-2026-000005", history.get(1).getNumber());
     }
 
     @Test
     void getPrescriptionByNumber_returnsMatchingPrescription() {
-        Prescription prescription = service.getPrescriptionByNumber("ORD-2026-000003");
+        Prescription prescription = service.getPrescriptionByNumber("RX-2026-000003");
 
         assertNotNull(prescription);
         assertEquals("387065432109878", prescription.getPatientSsn());
@@ -109,8 +109,8 @@ class PrescriptionServiceTest {
         String firstNumber = service.generateUniquePrescriptionNumber();
         String secondNumber = service.generateUniquePrescriptionNumber();
 
-        assertTrue(firstNumber.matches("RX-2025-\\d{6}"));
-        assertTrue(secondNumber.matches("RX-2025-\\d{6}"));
+        assertTrue(firstNumber.matches("RX-2026-\\d{6}"));
+        assertTrue(secondNumber.matches("RX-2026-\\d{6}"));
         assertFalse(firstNumber.equals(secondNumber));
         assertNull(service.getPrescriptionByNumber(firstNumber));
     }

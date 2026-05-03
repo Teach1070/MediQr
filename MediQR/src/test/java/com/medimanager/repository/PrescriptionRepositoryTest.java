@@ -27,10 +27,10 @@ class PrescriptionRepositoryTest {
 
     @Test
     void findByNumber_returnsExistingPrescription() throws SQLException {
-        Prescription prescription = repository.findByNumber("ORD-2026-000001");
+        Prescription prescription = repository.findByNumber("RX-2026-000001");
 
         assertNotNull(prescription);
-        assertEquals("ORD-2026-000001", prescription.getNumber());
+        assertEquals("RX-2026-000001", prescription.getNumber());
         assertEquals("187065432109876", prescription.getPatientSsn());
         assertEquals("12345678901", prescription.getDoctorRpps());
     }
@@ -40,8 +40,8 @@ class PrescriptionRepositoryTest {
         List<Prescription> prescriptions = repository.findByPatientSSN("187065432109876");
 
         assertEquals(2, prescriptions.size());
-        assertTrue(prescriptions.stream().anyMatch(p -> "ORD-2026-000001".equals(p.getNumber())));
-        assertTrue(prescriptions.stream().anyMatch(p -> "ORD-2026-000005".equals(p.getNumber())));
+        assertTrue(prescriptions.stream().anyMatch(p -> "RX-2026-000001".equals(p.getNumber())));
+        assertTrue(prescriptions.stream().anyMatch(p -> "RX-2026-000005".equals(p.getNumber())));
     }
 
     @Test
@@ -49,14 +49,14 @@ class PrescriptionRepositoryTest {
         List<Prescription> prescriptions = repository.findByDoctorRpps("12345678901");
 
         assertEquals(4, prescriptions.size());
-        assertTrue(prescriptions.stream().anyMatch(p -> "ORD-2026-000001".equals(p.getNumber())));
-        assertTrue(prescriptions.stream().anyMatch(p -> "ORD-2026-000010".equals(p.getNumber())));
+        assertTrue(prescriptions.stream().anyMatch(p -> "RX-2026-000001".equals(p.getNumber())));
+        assertTrue(prescriptions.stream().anyMatch(p -> "RX-2026-000010".equals(p.getNumber())));
     }
 
     @Test
     void isAlreadyDispensed_returnsTrueOnlyForDispensedPrescription() throws SQLException {
-        assertTrue(repository.isAlreadyDispensed("ORD-2026-000010"));
-        assertFalse(repository.isAlreadyDispensed("ORD-2026-000001"));
+        assertTrue(repository.isAlreadyDispensed("RX-2026-000010"));
+        assertFalse(repository.isAlreadyDispensed("RX-2026-000001"));
         assertFalse(repository.isAlreadyDispensed("ORD-9999-UNKNOWN"));
     }
 

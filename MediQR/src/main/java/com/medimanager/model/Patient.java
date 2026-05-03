@@ -2,7 +2,6 @@ package com.medimanager.model;
 
 import java.time.LocalDate;
 import java.time.Period;
-import java.util.List;
 
 /**
  * Represents a patient in the MediQR system.
@@ -138,17 +137,6 @@ public class Patient {
      */
     public String getFullName() {
         return firstName + " " + lastName;
-    }
-    
-    /**
-     * Gets the prescription history for this patient.
-     * Note: This method should be implemented with a service call.
-     * 
-     * @return list of prescriptions (currently returns null - TODO)
-     */
-    public List<Prescription> getPrescriptionHistory() {
-        // TODO: Implement with PrescriptionService
-        return null;
     }
     
     @Override

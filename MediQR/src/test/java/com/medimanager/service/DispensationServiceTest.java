@@ -34,12 +34,12 @@ class DispensationServiceTest {
     @Test
     void dispenseRemaining_completesActivePrescriptionAndUpdatesItems() throws Exception {
         dispensationService.dispenseRemaining(
-                "ORD-2026-000001",
+                "RX-2026-000001",
                 "98765432101",
                 "Dispensation test"
         );
 
-        Prescription prescription = prescriptionService.getPrescriptionByNumber("ORD-2026-000001");
+        Prescription prescription = prescriptionService.getPrescriptionByNumber("RX-2026-000001");
         List<PrescriptionItem> items = prescriptionService.getPrescriptionItems(prescription.getId());
 
         assertEquals(PrescriptionStatus.DISPENSED, prescription.getStatus());
@@ -53,7 +53,7 @@ class DispensationServiceTest {
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
                 () -> dispensationService.dispenseRemaining(
-                        "ORD-2026-000010",
+                        "RX-2026-000010",
                         "98765432101",
                         "Should fail"
                 )
@@ -64,20 +64,20 @@ class DispensationServiceTest {
 
     @Test
     void dispenseItems_supportsPartialDispensationAndUpdatesStatus() throws Exception {
-        Prescription prescription = prescriptionService.getPrescriptionByNumber("ORD-2026-000001");
+        Prescription prescription = prescriptionService.getPrescriptionByNumber("RX-2026-000001");
         List<PrescriptionItem> items = prescriptionService.getPrescriptionItems(prescription.getId());
 
         List<DispensationService.ItemRequest> requests = new ArrayList<>();
         requests.add(new DispensationService.ItemRequest(items.get(0).getId(), 1));
 
         dispensationService.dispenseItems(
-                "ORD-2026-000001",
+                "RX-2026-000001",
                 "98765432101",
                 requests,
                 "Dispensation partielle test"
         );
 
-        Prescription updated = prescriptionService.getPrescriptionByNumber("ORD-2026-000001");
+        Prescription updated = prescriptionService.getPrescriptionByNumber("RX-2026-000001");
         List<PrescriptionItem> updatedItems = prescriptionService.getPrescriptionItems(updated.getId());
 
         assertEquals(PrescriptionStatus.PARTIALLY_DISPENSED, updated.getStatus());

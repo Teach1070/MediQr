@@ -30,14 +30,14 @@ class PrescriptionValidatorTest {
 
     @Test
     void validateForDispensation_returnsNoAlertForValidPrescription() {
-        ValidationResult result = validator.validateForDispensation("ORD-2026-000001");
+        ValidationResult result = validator.validateForDispensation("RX-2026-000001");
 
         assertFalse(result.hasAlerts());
     }
 
     @Test
     void validateForDispensation_detectsExpiredPrescription() {
-        ValidationResult result = validator.validateForDispensation("ORD-2026-000005");
+        ValidationResult result = validator.validateForDispensation("RX-2026-000005");
 
         assertTrue(result.hasAlerts());
         assertTrue(result.getAlerts().stream().anyMatch(alert -> "PRESCRIPTION_EXPIRED".equals(alert.getCode())));
@@ -45,14 +45,14 @@ class PrescriptionValidatorTest {
 
     @Test
     void validateForDispensation_detectsAlreadyDispensedPrescription() {
-        ValidationResult result = validator.validateForDispensation("ORD-2026-000010");
+        ValidationResult result = validator.validateForDispensation("RX-2026-000010");
 
         assertTrue(result.getAlerts().stream().anyMatch(alert -> "PRESCRIPTION_ALREADY_DISPENSED".equals(alert.getCode())));
     }
 
     @Test
     void validateForDispensation_detectsInactiveDoctor() {
-        var prescription = prescriptionService.getPrescriptionByNumber("ORD-2026-000001");
+        var prescription = prescriptionService.getPrescriptionByNumber("RX-2026-000001");
         prescription.setDoctorRpps("12345678905");
 
         ValidationResult result = validator.validateForDispensation(prescription);
@@ -62,7 +62,7 @@ class PrescriptionValidatorTest {
 
     @Test
     void acceptDespiteAlerts_requiresJustificationAndWritesAuditLog() throws Exception {
-        ValidationResult result = validator.validateForDispensation("ORD-2026-000005");
+        ValidationResult result = validator.validateForDispensation("RX-2026-000005");
 
         assertThrows(IllegalArgumentException.class,
                 () -> validator.acceptDespiteAlerts(result, "98765432101", " "));

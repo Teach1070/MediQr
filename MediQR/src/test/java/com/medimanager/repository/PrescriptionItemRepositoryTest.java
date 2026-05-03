@@ -29,7 +29,7 @@ class   PrescriptionItemRepositoryTest {
 
     @Test
     void findByPrescriptionId_returnsExistingItems() throws SQLException {
-        Prescription prescription = prescriptionRepository.findByNumber("ORD-2026-000001");
+        Prescription prescription = prescriptionRepository.findByNumber("RX-2026-000001");
         assertNotNull(prescription);
 
         List<PrescriptionItem> items = itemRepository.findByPrescriptionId(prescription.getId());
