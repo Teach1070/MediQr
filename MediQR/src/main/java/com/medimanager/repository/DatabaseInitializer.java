@@ -52,6 +52,8 @@ public class DatabaseInitializer {
     public static void initializeDatabase() {
         if (isDatabaseInitialized()) {
             LOGGER.info("Database already initialized.");
+            // Run migrations even if already initialized
+            runMigrations();
             return;
         }
         
@@ -66,6 +68,9 @@ public class DatabaseInitializer {
             executeSqlScript("02_data_test.sql");
             LOGGER.info("Test data loaded successfully!");
             
+            // Execute migrations
+            runMigrations();
+            
             LOGGER.info("Database initialization complete!");
             LOGGER.info("You can now login with:");
             LOGGER.info("  Doctor: p.moreau@medecin.fr / password123");
@@ -74,6 +79,18 @@ public class DatabaseInitializer {
         } catch (Exception e) {
             LOGGER.severe("Error initializing database: " + e.getMessage());
             e.printStackTrace();
+        }
+    }
+    
+    /**
+     * Runs incremental migrations on an already-initialized database.
+     */
+    private static void runMigrations() {
+        try {
+            executeSqlScript("04_add_rejection_table.sql");
+            LOGGER.info("Migration 04_add_rejection_table applied.");
+        } catch (Exception e) {
+            LOGGER.warning("Migration 04_add_rejection_table failed or already applied: " + e.getMessage());
         }
     }
     
@@ -165,6 +182,7 @@ public class DatabaseInitializer {
             stmt.execute("DROP TABLE IF EXISTS dispensation_item");
             stmt.execute("DROP TABLE IF EXISTS dispensation");
             stmt.execute("DROP TABLE IF EXISTS prescription_item");
+            stmt.execute("DROP TABLE IF EXISTS prescription_rejection");
             stmt.execute("DROP TABLE IF EXISTS prescription");
             stmt.execute("DROP TABLE IF EXISTS medicine");
             stmt.execute("DROP TABLE IF EXISTS pharmacist");

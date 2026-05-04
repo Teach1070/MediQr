@@ -155,6 +155,20 @@ public class PrescriptionService {
     }
 
     /**
+     * Checks whether the prescription has been rejected by a pharmacist.
+     *
+     * @param prescriptionId the prescription identifier
+     * @return true if a rejection record exists
+     */
+    public boolean isPrescriptionRejected(int prescriptionId) {
+        try {
+            return prescriptionRepository.isRejected(prescriptionId);
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to check prescription rejection status", e);
+        }
+    }
+
+    /**
      * Generates a unique number matching the Day 3 plan format.
      *
      * @return unique number in RX-2026-XXXXXX format

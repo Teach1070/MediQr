@@ -61,6 +61,7 @@ public class PrescriptionValidator {
         validateExpiration(prescription, result);
         validateDispensationStatus(prescription, result);
         validatePatient(prescription, result);
+        validateRejection(prescription, result);
         return result;
     }
 
@@ -93,7 +94,18 @@ public class PrescriptionValidator {
                 ? "Refus pharmacien sans justification complementaire"
                 : reason.trim();
 
-        auditService.logPrescriptionValidationRejected(resolvePharmacistUserId(pharmacistRpps), validationResult, cleanedReason);
+        String resolvedPharmacistId = resolvePharmacistUserId(pharmacistRpps);
+        auditService.logPrescriptionValidationRejected(resolvedPharmacistId, validationResult, cleanedReason);
+
+        // Persist the rejection so it is visible on subsequent scans
+        Prescription prescription = validationResult.getPrescription();
+        if (prescription != null && prescription.getId() != null) {
+            try {
+                prescriptionRepository.rejectPrescription(prescription.getId(), resolvedPharmacistId, cleanedReason);
+            } catch (SQLException e) {
+                throw new RuntimeException("Failed to persist prescription rejection", e);
+            }
+        }
     }
 
     private void validateDoctor(Prescription prescription, ValidationResult result) {
@@ -157,6 +169,23 @@ public class PrescriptionValidator {
                     AlertSeverity.CRITICAL,
                     "Le patient reference n'existe pas."
             ));
+        }
+    }
+
+    private void validateRejection(Prescription prescription, ValidationResult result) {
+        if (prescription.getId() == null) {
+            return;
+        }
+        try {
+            if (prescriptionRepository.isRejected(prescription.getId())) {
+                result.addAlert(new Alert(
+                        "PRESCRIPTION_REFUSED",
+                        AlertSeverity.CRITICAL,
+                        "Cette prescription a deja ete refusee par un pharmacien."
+                ));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to check prescription rejection status", e);
         }
     }
 

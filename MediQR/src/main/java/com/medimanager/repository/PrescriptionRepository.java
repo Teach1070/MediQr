@@ -168,6 +168,41 @@ public class PrescriptionRepository {
         return false;
     }
 
+    /**
+     * Records a pharmacist rejection for the given prescription.
+     *
+     * @param prescriptionId the prescription identifier
+     * @param pharmacistRpps the pharmacist RPPS
+     * @param reason         the rejection reason
+     * @throws SQLException if the insert fails
+     */
+    public void rejectPrescription(int prescriptionId, String pharmacistRpps, String reason) throws SQLException {
+        String sql = "INSERT INTO prescription_rejection (prescription_id, pharmacist_rpps, reason) VALUES (?, ?, ?)";
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+            stmt.setInt(1, prescriptionId);
+            stmt.setString(2, pharmacistRpps);
+            stmt.setString(3, reason);
+            stmt.executeUpdate();
+        }
+    }
+
+    /**
+     * Checks whether the prescription has been rejected at least once.
+     *
+     * @param prescriptionId the prescription identifier
+     * @return true if a rejection record exists
+     * @throws SQLException if the query fails
+     */
+    public boolean isRejected(int prescriptionId) throws SQLException {
+        String sql = "SELECT 1 FROM prescription_rejection WHERE prescription_id = ? LIMIT 1";
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+            stmt.setInt(1, prescriptionId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
     private List<Prescription> findManyBySingleParameter(String sql, String value) throws SQLException {
         List<Prescription> prescriptions = new ArrayList<>();
 
