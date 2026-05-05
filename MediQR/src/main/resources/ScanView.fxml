@@ -38,6 +38,12 @@
     <center>
         <VBox fx:id="resultContainer" spacing="15.0" style="-fx-padding: 0 20 20 20;">
 
+            <!-- Rejection warning -->
+            <Label fx:id="rejectionWarningLabel" text="⚠️ Cette prescription a déjà été refusée par un pharmacien."
+                   wrapText="true"
+                   style="-fx-padding: 10; -fx-background-color: #ffebee; -fx-background-radius: 6; -fx-text-fill: #b71c1c; -fx-font-weight: bold;"
+                   visible="false" managed="false" />
+
             <!-- Prescription header -->
             <HBox spacing="20.0" alignment="CENTER_LEFT"
                   style="-fx-padding: 12; -fx-background-color: #e3f2fd; -fx-background-radius: 6;">
@@ -104,6 +110,8 @@
 
             <HBox spacing="10.0" alignment="CENTER_RIGHT">
                 <Region HBox.hgrow="ALWAYS" />
+                <Button fx:id="rejectButton" text="Refuser la prescription" disable="true"
+                        style="-fx-background-color: #c62828; -fx-text-fill: white; -fx-font-weight: bold;" />
                 <Button fx:id="validateButton" text="Valider la prescription" disable="true" />
                 <Button fx:id="dispenseButton" text="Dispenser les medicaments" disable="true" />
             </HBox>

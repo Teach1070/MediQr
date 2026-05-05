@@ -32,6 +32,36 @@ Le projet est organisé de la manière suivante :
 
 Ce choix permet de séparer clairement l’interface, la logique métier et la persistance des données.
 
+## Fonctionnalités de validation pharmacien
+
+> ⚠️ **Cette fonctionnalité n'était absolument pas prévue dans le cahier des charges initial.**
+> Lors de la phase de test, nous nous sommes rendu compte qu'il manquait un mécanisme pour mémoriser les refus de dispensation. Nous avons donc ajouté ce système en cours de développement pour garantir la traçabilité des décisions pharmaceutiques.
+
+### Système d'alertes
+L'application intègre un système de validation des prescriptions côté pharmacien qui détecte automatiquement les anomalies suivantes :
+- **PRESCRIPTION_EXPIRED** : prescription expirée
+- **DOCTOR_INACTIVE** : médecin inactif ou suspendu
+- **PRESCRIPTION_ALREADY_DISPENSED** : prescription déjà complètement dispensée
+- **PRESCRIPTION_REFUSED** : prescription précédemment refusée par un pharmacien
+- **PATIENT_UNKNOWN** : patient inexistant dans la base
+
+### Refus de prescription avec persistance
+Lorsqu'un pharmacien refuse une prescription (bouton "Refuser"), le refus est :
+- **Persisté en base** dans la table `prescription_rejection` (pharmacien, date, motif)
+- **Journalisé** dans l'audit log (`VALIDATION_REJECTED`)
+- **Détecté lors des scans ultérieurs** via l'alerte `PRESCRIPTION_REFUSED`
+
+Un bandeau rouge s'affiche immédiatement dans l'interface si la prescription scannée a déjà été refusée.
+
+### QR codes de test avec alertes
+Des QR codes de test ont été générés pour couvrir les différents cas d'alertes :
+1. Prescription expirée (`test_qrcodes/1-ALERTE_EXPIREE.png`)
+2. Médecin inactif (`test_qrcodes/2-MEDECIN_INACTIF.png`)
+3. Prescription déjà dispensée (`test_qrcodes/3-DEJA_DISPENSEE.png`)
+4. Alertes multiples (`test_qrcodes/4-ALERTES_MULTIPLES.png`)
+
+Ces QR codes sont disponibles dans le dossier `test_qrcodes/` et pointent vers des prescriptions de test insérées dans la base.
+
 ## Plan de Test Fonctionnels
 
 Les tests fonctionnels élémentaires pour le projet sont les suivants :
@@ -41,6 +71,7 @@ Les tests fonctionnels élémentaires pour le projet sont les suivants :
 - Génération et scan d'un QR code de prescription
 - Vérification de l'authenticité du médecin (RPPS)
 - Validation d'une prescription avant dispensation (expiration, médecin actif, déjà dispensée)
+- Refus de prescription avec persistance en base et détection au rescan
 
 ## Calendrier Hebdomadaire des Tâches
 
@@ -121,9 +152,8 @@ Après le premier lancement, la base de données est initialisée automatiquemen
 
 Lors de la réalisation des tests fonctionnels, nous avons constaté les problèmes suivants :
 
-- La gestion des rôles et du login n'est pas fonctionnelle (l'application démarre directement sur la liste des patients sans authentification).
-- Le RPPS du médecin est hardcodé (`12345678901`) dans certains formulaires en l'absence de session utilisateur.
-- Certaines vues (Doctor, Pharmacist, Medicine, Dashboard) sont des coquilles vides non fonctionnelles.
+- Le RPPS du médecin est encore hardcodé (`12345678901`) dans certains formulaires en l'absence de session utilisateur.
+- La vue `PharmacistView.fxml` (validation manuelle par numéro) est présente mais non accessible depuis le flux principal : le pharmacien est redirigé directement vers `ScanView` après le login.
 
 ## Retrospective
 
@@ -138,5 +168,11 @@ Nous avons constaté les différences suivantes entre le diagramme de classes im
 - **Système de login et gestion de sessions** :  
   Le système d'authentification avec rôles (Doctor / Pharmacist / Patient / Admin) n'était **pas du tout prévu** dans l'analyse initiale. L'application devait démarrer directement sans login. Cette feature a été ajoutée en Semaine 3 pour améliorer la sécurité et la traçabilité, bien qu'elle ne fasse pas partie du cahier des charges original. Adem développe la partie authentification (AuthService, SessionManager, LoginView) et Elias intègre la session dans les modules Prescription et Scan.
 
-- **Classes utilitaires vides** :  
+- **Système de validation pharmacien avec persistance des refus** :
+  **Cette fonctionnalité n'était absolument pas prévue dans le cahier des charges initial.** C'est en testant le workflow pharmacien que nous nous sommes rendu compte qu'un refus n'était pas mémorisé : un pharmacien pouvait refuser une prescription, mais en la rescanant une seconde fois, aucune trace du refus n'apparaissait. Nous avons donc ajouté entièrement cette fonctionnalité en cours de développement : table `prescription_rejection`, alerte `PRESCRIPTION_REFUSED`, bandeau visuel dans l'interface, et bouton "Refuser" directement accessible sans passer par la validation. Cela garantit une traçabilité complète des décisions pharmaceutiques.
+
+- **QR codes de test avec alertes** :
+  **Non prévu initialement.** Des QR codes de test ont été créés pour simuler différents cas d'alertes (prescription expirée, médecin inactif, déjà dispensée) afin de tester le workflow de validation/refus sans dépendre de données réelles.
+
+- **Classes utilitaires vides** :
   Les classes `Validator` et `PasswordHasher` dans le package `util` sont présentes dans l'architecture mais n'ont pas été implémentées initialement car la validation a été placée directement dans les services (`PatientService`, `DoctorVerificationService`). `PasswordHasher` sera implémenté dans le cadre du système de login (Semaine 3).

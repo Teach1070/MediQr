@@ -57,7 +57,7 @@ class PrescriptionRepositoryTest {
     void isAlreadyDispensed_returnsTrueOnlyForDispensedPrescription() throws SQLException {
         assertTrue(repository.isAlreadyDispensed("RX-2026-000010"));
         assertFalse(repository.isAlreadyDispensed("RX-2026-000001"));
-        assertFalse(repository.isAlreadyDispensed("ORD-9999-UNKNOWN"));
+        assertFalse(repository.isAlreadyDispensed("RX-9999-UNKNOWN"));
     }
 
     @Test
@@ -89,5 +89,19 @@ class PrescriptionRepositoryTest {
         assertNotNull(updated);
         assertEquals(PrescriptionStatus.CANCELLED, updated.getStatus());
         assertEquals("Repository test updated", updated.getGlobalComment());
+    }
+
+    @Test
+    void isRejected_returnsFalseWhenNoRejection() throws SQLException {
+        assertFalse(repository.isRejected(1));
+    }
+
+    @Test
+    void rejectPrescription_persistsRejectionAndIsRejectedReturnsTrue() throws SQLException {
+        assertFalse(repository.isRejected(1));
+
+        repository.rejectPrescription(1, "98765432101", "Test de refus");
+
+        assertTrue(repository.isRejected(1));
     }
 }

@@ -81,6 +81,9 @@ public class ScanController {
     private Button dispenseButton;
 
     @FXML
+    private Button rejectButton;
+
+    @FXML
     private Button logoutButton;
 
     @FXML
@@ -118,6 +121,9 @@ public class ScanController {
 
     @FXML
     private Label globalCommentLabel;
+
+    @FXML
+    private Label rejectionWarningLabel;
 
     @FXML
     private TableView<MedicineRow> medicinesTableView;
@@ -201,6 +207,7 @@ public class ScanController {
         clearButton.setOnAction(event -> handleClear());
         validateButton.setOnAction(event -> handleValidatePrescription());
         dispenseButton.setOnAction(event -> handleDispensePrescription());
+        rejectButton.setOnAction(event -> handleRejectPrescription());
         logoutButton.setOnAction(event -> handleLogout());
         scanInputField.setOnAction(event -> handleScanInput());
     }
@@ -348,7 +355,78 @@ public class ScanController {
         scanInputField.clear();
         currentPrescription = null;
         resetValidationState();
+        if (rejectionWarningLabel != null) {
+            rejectionWarningLabel.setVisible(false);
+            rejectionWarningLabel.setManaged(false);
+        }
         scanInputField.requestFocus();
+    }
+
+    private void handleRejectPrescription() {
+        if (!ensurePharmacistAccess()) {
+            return;
+        }
+        if (currentPrescription == null) {
+            showError("Refus impossible", "Aucune prescription n'est actuellement chargee.");
+            return;
+        }
+
+        String reason = showRejectionReasonDialog();
+        if (reason == null) {
+            return; // utilisateur a annule
+        }
+
+        try {
+            ValidationResult result = new ValidationResult(currentPrescription);
+            prescriptionValidator.rejectDispensation(result, getCurrentUserId(), reason);
+
+            // Recharger la prescription pour mettre a jour le bandeau de refus
+            Prescription refreshed = prescriptionService.getPrescriptionByNumber(currentPrescription.getNumber());
+            currentPrescription = refreshed;
+
+            // Afficher le bandeau de refus
+            if (rejectionWarningLabel != null) {
+                rejectionWarningLabel.setVisible(true);
+                rejectionWarningLabel.setManaged(true);
+            }
+
+            resetValidationState();
+            showInfo("Refus enregistre", "La prescription a ete refusee et le refus a ete enregistre.");
+        } catch (RuntimeException e) {
+            showError("Erreur", "Impossible d'enregistrer le refus : " + e.getMessage());
+        }
+    }
+
+    private String showRejectionReasonDialog() {
+        Dialog<String> dialog = new Dialog<>();
+        dialog.setTitle("Refus de prescription");
+        dialog.setHeaderText("Refuser la prescription : " + currentPrescription.getNumber());
+
+        ButtonType confirmType = new ButtonType("Refuser", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, confirmType);
+
+        TextArea reasonArea = new TextArea();
+        reasonArea.setPromptText("Motif du refus (optionnel)...");
+        reasonArea.setWrapText(true);
+        reasonArea.setPrefRowCount(4);
+
+        VBox content = new VBox(10,
+                new Label("Vous etes sur le point de refuser cette prescription."),
+                new Label("Cette action sera enregistree et visible lors d'un futur scan."),
+                new Label("Motif du refus :"),
+                reasonArea
+        );
+        content.setPadding(new javafx.geometry.Insets(10));
+        dialog.getDialogPane().setContent(content);
+
+        dialog.setResultConverter(buttonType -> {
+            if (buttonType != confirmType) {
+                return null;
+            }
+            return reasonArea.getText();
+        });
+
+        return dialog.showAndWait().orElse(null);
     }
 
     private void processDecodedDataAsync(String qrData) {
@@ -421,6 +499,11 @@ public class ScanController {
             resultContainer.setVisible(true);
             auditService.logPrescriptionViewed(getCurrentUserId(), prescription);
 
+            // Rejection warning
+            boolean isRejected = prescriptionService.isPrescriptionRejected(prescription.getId());
+            rejectionWarningLabel.setVisible(isRejected);
+            rejectionWarningLabel.setManaged(isRejected);
+
             // Prescription header
             prescriptionNumberLabel.setText(prescription.getNumber());
             issueDateLabel.setText(prescription.getIssueDate() != null ? prescription.getIssueDate().format(DATE_FORMATTER) : "-");
@@ -455,6 +538,7 @@ public class ScanController {
             // Medicines
             medicineRows.setAll(data.rows());
             validateButton.setDisable(false);
+            rejectButton.setDisable(false);
             dispenseButton.setDisable(true);
         });
 
@@ -691,6 +775,9 @@ public class ScanController {
         validationAcceptedForDispense = false;
         if (validateButton != null) {
             validateButton.setDisable(true);
+        }
+        if (rejectButton != null) {
+            rejectButton.setDisable(true);
         }
         if (dispenseButton != null) {
             dispenseButton.setDisable(true);
