@@ -344,9 +344,8 @@ public class PatientService {
      */
     /**
      * Returns the identifier of the currently authenticated user.
-     * <p>
-     * TODO: Replace with real session management once login is implemented.
-     * 
+     * Uses {@link SessionManager} to retrieve the active session.
+     *
      * @return the current user id, or "SYSTEM" if no user is logged in
      */
     private String getCurrentUserId() {

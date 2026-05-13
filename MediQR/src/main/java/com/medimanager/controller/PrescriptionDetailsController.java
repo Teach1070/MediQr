@@ -44,9 +44,6 @@ public class PrescriptionDetailsController {
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     @FXML
-    private BorderPane rootPane;
-
-    @FXML
     private Label prescriptionNumberLabel;
 
     @FXML

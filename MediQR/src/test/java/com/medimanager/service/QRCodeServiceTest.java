@@ -1,12 +1,10 @@
 package com.medimanager.service;
 
 import com.medimanager.model.Prescription;
-import com.medimanager.model.PrescriptionStatus;
 import org.junit.jupiter.api.Test;
 
 import java.awt.image.BufferedImage;
 import java.io.File;
-import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 
