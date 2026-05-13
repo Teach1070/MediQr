@@ -182,4 +182,4 @@ Nous avons constaté les différences suivantes entre le diagramme de classes im
   Ces classes étaient des résidus de la phase de conception initiale.
 
 - **Classes utilitaires vides** :
-  Les classes `Validator` et `PasswordHasher` dans le package `util` sont présentes dans l'architecture mais n'ont pas été implémentées initialement car la validation a été placée directement dans les services (`PatientService`, `DoctorVerificationService`). `PasswordHasher` sera implémenté dans le cadre du système de login (Semaine 3).
+  Les classes `Validator` et `PasswordHasher` dans le package `util` ont été créées pour centraliser la logique commune. `Validator` n'a pas été implémentée car la validation métier a été placée directement dans les services (`PatientService`, `DoctorVerificationService`, `PrescriptionValidator`), bien qu'elle soit toujours référencée dans le code. `PasswordHasher` a quant à elle été implémentée en Semaine 3 et est activement utilisée par `AuthService` pour hacher les mots de passe avec PBKDF2.
