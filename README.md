@@ -174,5 +174,13 @@ Nous avons constaté les différences suivantes entre le diagramme de classes im
 - **QR codes de test avec alertes** :
   **Non prévu initialement.** Des QR codes de test ont été créés pour simuler différents cas d'alertes (prescription expirée, médecin inactif, déjà dispensée) afin de tester le workflow de validation/refus sans dépendre de données réelles.
 
-- **Classes utilitaires vides** :
-  Les classes `Validator` et `PasswordHasher` dans le package `util` sont présentes dans l'architecture mais n'ont pas été implémentées initialement car la validation a été placée directement dans les services (`PatientService`, `DoctorVerificationService`). `PasswordHasher` sera implémenté dans le cadre du système de login (Semaine 3).
+- **Suppression de classes et vues stub non utilisées** :
+  Lors du nettoyage final du code, nous avons identifié et supprimé les classes vides qui avaient été créées lors de l'initialisation de l'architecture en couches (MVC) mais n'ont jamais été utilisées :
+  - `PharmacistService` : le `PharmacistController` utilise directement `PrescriptionService` et `PrescriptionValidator` sans passer par un service intermédiaire dédié au pharmacien ;
+  - `DashboardService` : le dashboard n'a pas été implémenté fonctionnellement, donc aucun service associé n'était nécessaire ;
+  - `PharmacistRepository` : les données des pharmaciens sont gérées via `AuthRepository` et le modèle `User` avec rôles, aucun repository dédié n'était requis.
+  Nous avons aussi supprimé le modèle vide `Pharmacist`, les contrôleurs et vues FXML vides restants : `DashboardController`, `DispensationController`, `DoctorController`, `MedicineController`, ainsi que `DashboardView.fxml`, `DispensationHistoryView.fxml`, `DoctorView.fxml` et `MedicineView.fxml`.
+  Ces éléments étaient des résidus de la phase de conception initiale.
+
+- **Nettoyage des utilitaires** :
+  La classe vide `Validator` a été supprimée, car la validation métier est directement prise en charge par les services (`PatientService`, `DoctorVerificationService`, `PrescriptionValidator`). `PasswordHasher` reste conservée et utilisée par `AuthService` pour hacher les mots de passe avec PBKDF2.
