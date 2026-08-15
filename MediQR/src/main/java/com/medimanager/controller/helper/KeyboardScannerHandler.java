@@ -1,4 +1,4 @@
-package com.medimanager.controller.scanner;
+package com.medimanager.controller.helper;
 
 import javafx.application.Platform;
 import javafx.scene.Scene;

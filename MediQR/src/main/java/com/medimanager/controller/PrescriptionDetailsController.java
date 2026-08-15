@@ -1,5 +1,11 @@
 package com.medimanager.controller;
 
+import com.medimanager.controller.helper.PrescriptionDetailsFormatter;
+import com.medimanager.controller.helper.PrescriptionDetailsViewBinder;
+import com.medimanager.controller.helper.PrescriptionHistoryDialogFactory;
+import com.medimanager.controller.helper.PrescriptionQrDialogFactory;
+import com.medimanager.dto.PrescriptionDisplayData;
+import com.medimanager.dto.PrescriptionItemRow;
 import com.medimanager.model.Doctor;
 import com.medimanager.model.Medicine;
 import com.medimanager.model.Patient;
@@ -10,9 +16,6 @@ import com.medimanager.service.MedicineService;
 import com.medimanager.service.PatientService;
 import com.medimanager.service.PrescriptionService;
 import com.medimanager.service.QRCodeService;
-import javafx.beans.property.SimpleIntegerProperty;
-import javafx.beans.property.SimpleStringProperty;
-import javafx.collections.FXCollections;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
@@ -20,28 +23,17 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.VBox;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.logging.Logger;
 
 public class PrescriptionDetailsController {
 
     private static final Logger LOGGER = Logger.getLogger(PrescriptionDetailsController.class.getName());
-    private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     @FXML
     private BorderPane rootPane;
@@ -107,15 +99,44 @@ public class PrescriptionDetailsController {
     private final PatientService patientService = new PatientService();
     private final DoctorService doctorService = new DoctorService();
     private final MedicineService medicineService = new MedicineService();
+    private final QRCodeService qrCodeService = new QRCodeService();
+    private final PrescriptionHistoryDialogFactory historyDialogFactory = new PrescriptionHistoryDialogFactory();
+    private final PrescriptionQrDialogFactory qrDialogFactory = new PrescriptionQrDialogFactory(qrCodeService);
 
     private Prescription prescription;
     private Patient patient;
     private Doctor doctor;
+    private PrescriptionDetailsViewBinder viewBinder;
 
     @FXML
     public void initialize() {
-        configureTable();
+        setupViewBinder();
         resetView();
+    }
+
+    private void setupViewBinder() {
+        viewBinder = new PrescriptionDetailsViewBinder(
+                prescriptionNumberLabel,
+                patientLastNameLabel,
+                patientFirstNameLabel,
+                patientSsnLabel,
+                doctorNameLabel,
+                doctorRppsLabel,
+                issueDateLabel,
+                expirationDateLabel,
+                globalCommentArea,
+                medicationsTableView,
+                medicineColumn,
+                dosageColumn,
+                frequencyColumn,
+                durationColumn,
+                prescribedQuantityColumn,
+                remainingQuantityColumn,
+                commentColumn,
+                viewQrButton,
+                viewPatientHistoryButton
+        );
+        viewBinder.configureMedicationTable();
     }
 
     public void setPrescription(Prescription prescription) {
@@ -143,42 +164,18 @@ public class PrescriptionDetailsController {
     @FXML
     private void handleViewQr() {
         if (prescription == null) {
-            showInformation("QR", "Aucune prescription n'est chargée.");
+            showInformation("QR", "Aucune prescription n'est chargee.");
             return;
         }
 
         String qrData = prescription.getQrCodeData();
         if (qrData == null || qrData.isBlank()) {
-            showInformation("QR", "Aucune donnée QR n'est disponible pour cette prescription.");
+            showInformation("QR", "Aucune donnee QR n'est disponible pour cette prescription.");
             return;
         }
 
         try {
-            QRCodeService qrCodeService = new QRCodeService();
-            BufferedImage bufferedImage = qrCodeService.generateQRCodeImage(prescription);
-
-            ByteArrayOutputStream os = new ByteArrayOutputStream();
-            ImageIO.write(bufferedImage, "png", os);
-            Image qrImage = new Image(new ByteArrayInputStream(os.toByteArray()));
-
-            ImageView imageView = new ImageView(qrImage);
-            imageView.setPreserveRatio(true);
-            imageView.setFitWidth(300);
-
-            Label dataLabel = new Label("Données : " + qrData);
-            dataLabel.setWrapText(true);
-            dataLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #666;");
-
-            VBox content = new VBox(15, imageView, dataLabel);
-            content.setAlignment(javafx.geometry.Pos.CENTER);
-
-            Dialog<Void> dialog = new Dialog<>();
-            dialog.setTitle("QR Code - Prescription");
-            dialog.setHeaderText("Prescription n° " + prescription.getNumber());
-            dialog.getDialogPane().setContent(content);
-            dialog.getDialogPane().getButtonTypes().add(javafx.scene.control.ButtonType.OK);
-            dialog.showAndWait();
-
+            qrDialogFactory.show(prescription, qrData);
         } catch (IOException e) {
             LOGGER.severe("Erreur generation QR code image: " + e.getMessage());
             showError("Erreur", "Impossible de generer l'image QR code.");
@@ -208,7 +205,7 @@ public class PrescriptionDetailsController {
         task.setOnSucceeded(event -> {
             loadingDialog.close();
             List<Prescription> history = task.getValue();
-            showPatientHistoryDialog(history);
+            historyDialogFactory.show(history, patient, this::setPrescription);
         });
 
         task.setOnFailed(event -> {
@@ -218,71 +215,6 @@ public class PrescriptionDetailsController {
         });
 
         new Thread(task).start();
-    }
-
-    private void showPatientHistoryDialog(List<Prescription> history) {
-        TableView<Prescription> historyTable = new TableView<>();
-        TableColumn<Prescription, String> numberColumn = new TableColumn<>("Numéro");
-        numberColumn.setCellValueFactory(cellData ->
-                new SimpleStringProperty(safe(cellData.getValue().getNumber())));
-        numberColumn.setPrefWidth(180);
-
-        TableColumn<Prescription, String> issueColumn = new TableColumn<>("Émission");
-        issueColumn.setCellValueFactory(cellData ->
-                new SimpleStringProperty(formatDateTime(cellData.getValue().getIssueDate())));
-        issueColumn.setPrefWidth(150);
-
-        TableColumn<Prescription, String> expirationColumn = new TableColumn<>("Expiration");
-        expirationColumn.setCellValueFactory(cellData ->
-                new SimpleStringProperty(formatDateTime(cellData.getValue().getExpirationDate())));
-        expirationColumn.setPrefWidth(150);
-
-        TableColumn<Prescription, String> statusColumn = new TableColumn<>("Statut");
-        statusColumn.setCellValueFactory(cellData ->
-                new SimpleStringProperty(cellData.getValue().getStatus() == null
-                        ? "-"
-                        : cellData.getValue().getStatus().name()));
-        statusColumn.setPrefWidth(150);
-
-        historyTable.getColumns().addAll(numberColumn, issueColumn, expirationColumn, statusColumn);
-        historyTable.setItems(FXCollections.observableArrayList(history));
-        historyTable.setPlaceholder(new Label("Aucun historique disponible."));
-        historyTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        historyTable.setRowFactory(table -> {
-            TableRow<Prescription> row = new TableRow<>();
-            row.setOnMouseClicked(event -> {
-                if (event.getClickCount() == 2 && !row.isEmpty()) {
-                    setPrescription(row.getItem());
-                }
-            });
-            return row;
-        });
-
-        VBox content = new VBox(10);
-        content.getChildren().addAll(
-                new Label("Historique du patient : " + safe(patient == null ? null : patient.getFullName())),
-                historyTable,
-                new Label("Double-cliquez sur une ligne pour afficher une autre prescription dans cette vue.")
-        );
-
-        Dialog<Void> dialog = new Dialog<>();
-        dialog.setTitle("Historique patient");
-        dialog.getDialogPane().setContent(content);
-        dialog.getDialogPane().getButtonTypes().add(javafx.scene.control.ButtonType.CLOSE);
-        dialog.getDialogPane().setPrefWidth(680);
-        dialog.getDialogPane().setPrefHeight(420);
-        dialog.showAndWait();
-    }
-
-    private void configureTable() {
-        medicineColumn.setCellValueFactory(cellData -> cellData.getValue().medicineProperty());
-        dosageColumn.setCellValueFactory(cellData -> cellData.getValue().dosageProperty());
-        frequencyColumn.setCellValueFactory(cellData -> cellData.getValue().frequencyProperty());
-        durationColumn.setCellValueFactory(cellData -> cellData.getValue().durationProperty());
-        prescribedQuantityColumn.setCellValueFactory(cellData -> cellData.getValue().prescribedQuantityProperty());
-        remainingQuantityColumn.setCellValueFactory(cellData -> cellData.getValue().remainingQuantityProperty());
-        commentColumn.setCellValueFactory(cellData -> cellData.getValue().commentProperty());
-        medicationsTableView.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
     }
 
     private void refreshView() {
@@ -309,20 +241,7 @@ public class PrescriptionDetailsController {
             PrescriptionDisplayData data = task.getValue();
             patient = data.patient();
             doctor = data.doctor();
-
-            prescriptionNumberLabel.setText(safe(prescription.getNumber()));
-            patientLastNameLabel.setText(patient == null ? "-" : safe(patient.getLastName()));
-            patientFirstNameLabel.setText(patient == null ? "-" : safe(patient.getFirstName()));
-            patientSsnLabel.setText(patient == null ? safe(prescription.getPatientSsn()) : safe(patient.getSocialSecurityNumber()));
-            doctorNameLabel.setText(doctor == null ? "-" : buildDoctorName(doctor));
-            doctorRppsLabel.setText(doctor == null ? safe(prescription.getDoctorRpps()) : safe(doctor.getRpps()));
-            issueDateLabel.setText(formatDateTime(prescription.getIssueDate()));
-            expirationDateLabel.setText(formatDateTime(prescription.getExpirationDate()));
-            globalCommentArea.setText(safe(prescription.getGlobalComment()));
-            medicationsTableView.setItems(FXCollections.observableArrayList(data.rows()));
-
-            viewQrButton.setDisable(false);
-            viewPatientHistoryButton.setDisable(false);
+            viewBinder.render(prescription, data);
         });
 
         task.setOnFailed(event -> {
@@ -334,56 +253,25 @@ public class PrescriptionDetailsController {
         new Thread(task).start();
     }
 
-    private record PrescriptionDisplayData(Patient patient, Doctor doctor, List<PrescriptionItemRow> rows) {
-    }
-
     private PrescriptionItemRow toRow(PrescriptionItem item) {
         Medicine medicine = item.getMedicineId() == null ? null : medicineService.getMedicineById(item.getMedicineId());
-        String medicineLabel = medicine == null ? "Médicament #" + item.getMedicineId() : medicine.getDisplayName();
+        String medicineLabel = medicine == null ? "Medicament #" + item.getMedicineId() : medicine.getDisplayName();
 
         return new PrescriptionItemRow(
                 medicineLabel,
-                safe(item.getDosageInstructions()),
-                safe(item.getFrequency()),
-                safe(item.getDuration()),
+                PrescriptionDetailsFormatter.safe(item.getDosageInstructions()),
+                PrescriptionDetailsFormatter.safe(item.getFrequency()),
+                PrescriptionDetailsFormatter.safe(item.getDuration()),
                 item.getPrescribedQuantity(),
                 item.getRemainingQuantity(),
-                safe(item.getSpecificComment())
+                PrescriptionDetailsFormatter.safe(item.getSpecificComment())
         );
     }
 
     private void resetView() {
         patient = null;
         doctor = null;
-
-        prescriptionNumberLabel.setText("-");
-        patientLastNameLabel.setText("-");
-        patientFirstNameLabel.setText("-");
-        patientSsnLabel.setText("-");
-        doctorNameLabel.setText("-");
-        doctorRppsLabel.setText("-");
-        issueDateLabel.setText("-");
-        expirationDateLabel.setText("-");
-        globalCommentArea.setText("");
-        medicationsTableView.setItems(FXCollections.emptyObservableList());
-
-        viewQrButton.setDisable(true);
-        viewPatientHistoryButton.setDisable(true);
-    }
-
-    private String buildDoctorName(Doctor doctor) {
-        String firstName = doctor.getFirstName() == null ? "" : doctor.getFirstName().trim();
-        String lastName = doctor.getLastName() == null ? "" : doctor.getLastName().trim();
-        String fullName = (firstName + " " + lastName).trim();
-        return fullName.isEmpty() ? "-" : fullName;
-    }
-
-    private String formatDateTime(LocalDateTime value) {
-        return value == null ? "-" : DATE_TIME_FORMATTER.format(value);
-    }
-
-    private String safe(String value) {
-        return value == null || value.isBlank() ? "-" : value;
+        viewBinder.reset();
     }
 
     private void showInformation(String title, String message) {
@@ -402,57 +290,4 @@ public class PrescriptionDetailsController {
         alert.showAndWait();
     }
 
-    public static final class PrescriptionItemRow {
-        private final SimpleStringProperty medicine;
-        private final SimpleStringProperty dosage;
-        private final SimpleStringProperty frequency;
-        private final SimpleStringProperty duration;
-        private final SimpleIntegerProperty prescribedQuantity;
-        private final SimpleIntegerProperty remainingQuantity;
-        private final SimpleStringProperty comment;
-
-        private PrescriptionItemRow(String medicine,
-                                    String dosage,
-                                    String frequency,
-                                    String duration,
-                                    int prescribedQuantity,
-                                    int remainingQuantity,
-                                    String comment) {
-            this.medicine = new SimpleStringProperty(medicine);
-            this.dosage = new SimpleStringProperty(dosage);
-            this.frequency = new SimpleStringProperty(frequency);
-            this.duration = new SimpleStringProperty(duration);
-            this.prescribedQuantity = new SimpleIntegerProperty(prescribedQuantity);
-            this.remainingQuantity = new SimpleIntegerProperty(remainingQuantity);
-            this.comment = new SimpleStringProperty(comment);
-        }
-
-        public SimpleStringProperty medicineProperty() {
-            return medicine;
-        }
-
-        public SimpleStringProperty dosageProperty() {
-            return dosage;
-        }
-
-        public SimpleStringProperty frequencyProperty() {
-            return frequency;
-        }
-
-        public SimpleStringProperty durationProperty() {
-            return duration;
-        }
-
-        public SimpleIntegerProperty prescribedQuantityProperty() {
-            return prescribedQuantity;
-        }
-
-        public SimpleIntegerProperty remainingQuantityProperty() {
-            return remainingQuantity;
-        }
-
-        public SimpleStringProperty commentProperty() {
-            return comment;
-        }
-    }
 }

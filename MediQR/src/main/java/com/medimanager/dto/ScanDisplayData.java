@@ -1,4 +1,4 @@
-package com.medimanager.controller.viewmodel;
+package com.medimanager.dto;
 
 import com.medimanager.model.Doctor;
 import com.medimanager.model.Patient;

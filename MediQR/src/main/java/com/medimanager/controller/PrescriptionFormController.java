@@ -1,5 +1,7 @@
 package com.medimanager.controller;
 
+import com.medimanager.controller.helper.PrescriptionMedicineRow;
+import com.medimanager.controller.helper.PrescriptionSuccessDialogFactory;
 import com.medimanager.model.Doctor;
 import com.medimanager.model.Medicine;
 import com.medimanager.model.Patient;
@@ -23,16 +25,9 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
-import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
-import javafx.scene.control.Spinner;
 import javafx.scene.control.TextArea;
-import javafx.scene.control.TextField;
-import javafx.scene.layout.ColumnConstraints;
-import javafx.scene.layout.GridPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 import java.time.LocalDate;
@@ -79,8 +74,10 @@ public class PrescriptionFormController {
     private final QRCodeService qrCodeService = new QRCodeService();
     private final AuditService auditService = new AuditService();
     private final SessionManager sessionManager = SessionManager.getInstance();
+    private final PrescriptionSuccessDialogFactory successDialogFactory =
+            new PrescriptionSuccessDialogFactory(qrCodeService);
 
-    private final List<MedicineRow> medicineRows = new ArrayList<>();
+    private final List<PrescriptionMedicineRow> medicineRows = new ArrayList<>();
 
     private boolean saveClicked;
     private Prescription createdPrescription;
@@ -228,12 +225,12 @@ public class PrescriptionFormController {
     }
 
     private void addMedicineRow() {
-        MedicineRow medicineRow = new MedicineRow(cachedMedicines);
+        PrescriptionMedicineRow medicineRow = new PrescriptionMedicineRow(cachedMedicines, this::removeMedicineRow);
         medicineRows.add(medicineRow);
         medicationRowsContainer.getChildren().add(medicineRow.root());
     }
 
-    private void removeMedicineRow(MedicineRow medicineRow) {
+    private void removeMedicineRow(PrescriptionMedicineRow medicineRow) {
         medicineRows.remove(medicineRow);
         medicationRowsContainer.getChildren().remove(medicineRow.root());
     }
@@ -299,7 +296,7 @@ public class PrescriptionFormController {
         List<PrescriptionItem> items = new ArrayList<>();
         int rowIndex = 1;
 
-        for (MedicineRow medicineRow : medicineRows) {
+        for (PrescriptionMedicineRow medicineRow : medicineRows) {
             if (medicineRow.isCompletelyEmpty()) {
                 rowIndex++;
                 continue;
@@ -319,12 +316,12 @@ public class PrescriptionFormController {
 
             PrescriptionItem item = new PrescriptionItem();
             item.setMedicineId(medicineRow.getSelectedMedicine().getId());
-            item.setDosageInstructions(normalize(medicineRow.dosageField.getText()));
-            item.setFrequency(normalize(medicineRow.frequencyField.getText()));
-            item.setDuration(normalize(medicineRow.durationField.getText()));
+            item.setDosageInstructions(medicineRow.getDosageInstructions());
+            item.setFrequency(medicineRow.getFrequency());
+            item.setDuration(medicineRow.getDuration());
             item.setPrescribedQuantity(medicineRow.getQuantity());
             item.setDispensedQuantity(0);
-            item.setSpecificComment(normalize(medicineRow.commentField.getText()));
+            item.setSpecificComment(medicineRow.getSpecificComment());
             items.add(item);
             rowIndex++;
         }
@@ -348,64 +345,7 @@ public class PrescriptionFormController {
         Doctor selectedDoctor = doctorComboBox.getValue();
         String doctorRpps = selectedDoctor != null ? selectedDoctor.getRpps() : getCurrentDoctorRpps();
         auditService.logQrCodeGenerated(doctorRpps, createdPrescription);
-
-        javafx.scene.image.Image qrImage = generateQrCodeImage(createdPrescription);
-
-        javafx.scene.image.ImageView imageView = new javafx.scene.image.ImageView(qrImage);
-        imageView.setFitWidth(250);
-        imageView.setFitHeight(250);
-        imageView.setPreserveRatio(true);
-
-        javafx.scene.control.Button saveButton = new javafx.scene.control.Button("Sauvegarder l'image QR");
-        javafx.scene.control.Label numberLabel = new javafx.scene.control.Label("Numéro : " + createdPrescription.getNumber());
-        numberLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14;");
-
-        VBox content = new VBox(15,
-                new javafx.scene.control.Label("Prescription créée avec succès !"),
-                numberLabel,
-                imageView,
-                saveButton
-        );
-        content.setAlignment(javafx.geometry.Pos.CENTER);
-        content.setStyle("-fx-padding: 20;");
-
-        Dialog<javafx.scene.control.ButtonType> dialog = new Dialog<>();
-        dialog.setTitle("Prescription créée");
-        dialog.setHeaderText("Prescription et QR Code générés");
-        dialog.getDialogPane().setContent(content);
-        dialog.getDialogPane().getButtonTypes().addAll(javafx.scene.control.ButtonType.OK);
-
-        saveButton.setOnAction(event -> {
-            javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
-            chooser.setTitle("Sauvegarder le QR Code");
-            chooser.setInitialFileName("QR-" + createdPrescription.getNumber() + ".png");
-            chooser.getExtensionFilters().add(
-                    new javafx.stage.FileChooser.ExtensionFilter("PNG", "*.png")
-            );
-            java.io.File file = chooser.showSaveDialog(dialog.getDialogPane().getScene().getWindow());
-            if (file != null) {
-                try {
-                    qrCodeService.saveQRCodeToFile(createdPrescription, file);
-                    new Alert(Alert.AlertType.INFORMATION, "Image sauvegardée !").showAndWait();
-                } catch (Exception e) {
-                    new Alert(Alert.AlertType.ERROR, "Erreur : " + e.getMessage()).showAndWait();
-                }
-            }
-        });
-
-        dialog.showAndWait();
-    }
-
-    private javafx.scene.image.Image generateQrCodeImage(Prescription prescription) {
-        try {
-            java.awt.image.BufferedImage bufferedImage = qrCodeService.generateQRCodeImage(prescription);
-            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-            javax.imageio.ImageIO.write(bufferedImage, "png", out);
-            java.io.ByteArrayInputStream in = new java.io.ByteArrayInputStream(out.toByteArray());
-            return new javafx.scene.image.Image(in);
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to generate QR code image", e);
-        }
+        successDialogFactory.show(createdPrescription);
     }
 
     private void showErrorAlert(String title, String message) {
@@ -442,81 +382,4 @@ public class PrescriptionFormController {
                 .orElse(null);
     }
 
-    private final class MedicineRow {
-        private final HBox root = new HBox(10);
-        private final ComboBox<Medicine> medicineComboBox = new ComboBox<>();
-        private final TextField dosageField = new TextField();
-        private final TextField frequencyField = new TextField();
-        private final TextField durationField = new TextField();
-        private final Spinner<Integer> quantitySpinner = new Spinner<>(1, 999, 1);
-        private final TextField commentField = new TextField();
-        private final Button removeButton = new Button("Supprimer");
-
-        private MedicineRow(List<Medicine> medicines) {
-            medicineComboBox.setItems(FXCollections.observableArrayList(medicines));
-            medicineComboBox.setPromptText("Médicament");
-            medicineComboBox.setPrefWidth(190);
-            medicineComboBox.setMaxWidth(Double.MAX_VALUE);
-            medicineComboBox.setCellFactory(listView -> new javafx.scene.control.ListCell<>() {
-                @Override
-                protected void updateItem(Medicine item, boolean empty) {
-                    super.updateItem(item, empty);
-                    setText(empty || item == null ? null : item.getDisplayName());
-                }
-            });
-            medicineComboBox.setButtonCell(new javafx.scene.control.ListCell<>() {
-                @Override
-                protected void updateItem(Medicine item, boolean empty) {
-                    super.updateItem(item, empty);
-                    setText(empty || item == null ? null : item.getDisplayName());
-                }
-            });
-
-            dosageField.setPromptText("Posologie");
-            dosageField.setPrefWidth(150);
-            frequencyField.setPromptText("Fréquence");
-            frequencyField.setPrefWidth(140);
-            durationField.setPromptText("Durée");
-            durationField.setPrefWidth(120);
-            quantitySpinner.setEditable(true);
-            quantitySpinner.setPrefWidth(120);
-            commentField.setPromptText("Commentaire spécifique");
-            commentField.setPrefWidth(220);
-            HBox.setHgrow(commentField, Priority.ALWAYS);
-
-            removeButton.setOnAction(event -> removeMedicineRow(this));
-
-            root.getChildren().addAll(
-                    medicineComboBox,
-                    dosageField,
-                    frequencyField,
-                    durationField,
-                    quantitySpinner,
-                    commentField,
-                    removeButton
-            );
-        }
-
-        private HBox root() {
-            return root;
-        }
-
-        private Medicine getSelectedMedicine() {
-            return medicineComboBox.getValue();
-        }
-
-        private int getQuantity() {
-            Integer value = quantitySpinner.getValue();
-            return value == null ? 0 : value;
-        }
-
-        private boolean isCompletelyEmpty() {
-            return getSelectedMedicine() == null
-                    && normalize(dosageField.getText()) == null
-                    && normalize(frequencyField.getText()) == null
-                    && normalize(durationField.getText()) == null
-                    && getQuantity() == 1
-                    && normalize(commentField.getText()) == null;
-        }
-    }
 }

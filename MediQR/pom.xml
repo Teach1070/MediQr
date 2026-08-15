@@ -97,7 +97,7 @@
                 <artifactId>javafx-maven-plugin</artifactId>
                 <version>0.0.8</version>
                 <configuration>
-                    <mainClass>com.medimanager.Main</mainClass>
+                    <mainClass>com.medimanager/com.medimanager.Main</mainClass>
                 </configuration>
             </plugin>
             <plugin>

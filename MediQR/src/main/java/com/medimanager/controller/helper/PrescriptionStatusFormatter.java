@@ -1,4 +1,4 @@
-package com.medimanager.controller.util;
+package com.medimanager.controller.helper;
 
 /**
  * Presentation helper for prescription statuses in JavaFX labels.

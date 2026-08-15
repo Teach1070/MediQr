@@ -1,6 +1,6 @@
-package com.medimanager.controller.dialog;
+package com.medimanager.controller.helper;
 
-import com.medimanager.controller.viewmodel.DispenseChoice;
+import com.medimanager.dto.DispenseChoice;
 import com.medimanager.model.Alert;
 import com.medimanager.model.Prescription;
 import com.medimanager.model.PrescriptionItem;

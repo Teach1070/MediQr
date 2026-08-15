@@ -1,4 +1,4 @@
-package com.medimanager.controller.viewmodel;
+package com.medimanager.dto;
 
 /**
  * Display row used by the scan prescription TableView.

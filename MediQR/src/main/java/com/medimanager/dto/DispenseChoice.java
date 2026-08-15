@@ -1,4 +1,4 @@
-package com.medimanager.controller.viewmodel;
+package com.medimanager.dto;
 
 /**
  * User choice returned by the dispensation dialog.

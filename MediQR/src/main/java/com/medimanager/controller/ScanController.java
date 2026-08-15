@@ -1,12 +1,12 @@
 package com.medimanager.controller;
 
-import com.medimanager.controller.dialog.ScanDialogFactory;
-import com.medimanager.controller.scanner.KeyboardScannerHandler;
-import com.medimanager.controller.scanner.ScanPrescriptionDataLoader;
-import com.medimanager.controller.view.ScanPrescriptionViewBinder;
-import com.medimanager.controller.viewmodel.DispenseChoice;
-import com.medimanager.controller.viewmodel.ScanDisplayData;
-import com.medimanager.controller.viewmodel.ScanMedicineRow;
+import com.medimanager.controller.helper.KeyboardScannerHandler;
+import com.medimanager.controller.helper.ScanDialogFactory;
+import com.medimanager.controller.helper.ScanPrescriptionDataLoader;
+import com.medimanager.controller.helper.ScanPrescriptionViewBinder;
+import com.medimanager.dto.DispenseChoice;
+import com.medimanager.dto.ScanDisplayData;
+import com.medimanager.dto.ScanMedicineRow;
 import com.medimanager.model.Prescription;
 import com.medimanager.model.PrescriptionItem;
 import com.medimanager.model.PrescriptionStatus;

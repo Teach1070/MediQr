@@ -1,8 +1,8 @@
-package com.medimanager.controller.view;
+package com.medimanager.controller.helper;
 
-import com.medimanager.controller.util.PrescriptionStatusFormatter;
-import com.medimanager.controller.viewmodel.ScanDisplayData;
-import com.medimanager.controller.viewmodel.ScanMedicineRow;
+import com.medimanager.controller.helper.PrescriptionStatusFormatter;
+import com.medimanager.dto.ScanDisplayData;
+import com.medimanager.dto.ScanMedicineRow;
 import com.medimanager.model.Prescription;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;

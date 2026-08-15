@@ -1,7 +1,7 @@
-package com.medimanager.controller.scanner;
+package com.medimanager.controller.helper;
 
-import com.medimanager.controller.viewmodel.ScanDisplayData;
-import com.medimanager.controller.viewmodel.ScanMedicineRow;
+import com.medimanager.dto.ScanDisplayData;
+import com.medimanager.dto.ScanMedicineRow;
 import com.medimanager.model.Prescription;
 import com.medimanager.model.PrescriptionItem;
 import com.medimanager.service.DoctorService;
